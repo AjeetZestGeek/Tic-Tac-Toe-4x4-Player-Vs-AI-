@@ -19,25 +19,25 @@ export function createBoard(THREE, scene, boardSize, boardModelSelect, profile, 
 	if (boardSize % 2 === 0) highlight.position.set(0.5, 0, 0.5);
 	scene.add(highlight);
 
-	const grid = new THREE.GridHelper(boardSize, boardSize);
+	let grid = new THREE.GridHelper(boardSize, boardSize);
 	scene.add(grid);
 
 	const themes = {
-		wood: { base: 0x4a2d18, tile: 0x94613a, alternate: 0x774722, trim: 0xe2ad64, grid: 0xffd69a },
-		neon: { base: 0x07121b, tile: 0x102936, alternate: 0x0b202b, trim: 0x00e5ff, grid: 0x55f4ff },
+		wood: { base: 0x68472a, tile: 0xc99a68, alternate: 0xaa7645, trim: 0xe2ad64, grid: 0x51331c },
+		neon: { base: 0x13212b, tile: 0x355868, alternate: 0x284550, trim: 0x00e5ff, grid: 0x9befff },
 		candy: { base: 0x682b65, tile: 0xff8fc7, alternate: 0x9fe8ff, trim: 0xfff3a6, grid: 0xffffff },
-		ice: { base: 0x194f73, tile: 0x9ce8ff, alternate: 0x64bde4, trim: 0xe4ffff, grid: 0xe8ffff },
-		lava: { base: 0x42130e, tile: 0x751e12, alternate: 0x9d3515, trim: 0xffa52f, grid: 0xffd263 },
-		forest: { base: 0x173b29, tile: 0x38734a, alternate: 0x28573a, trim: 0x9acb63, grid: 0xd4e7a3 },
-		garden: { base: 0x26452a, tile: 0x527b3d, alternate: 0x71964d, trim: 0xc3a36a, grid: 0xd9edaa },
-		village: { base: 0x4b3325, tile: 0x9b704b, alternate: 0xb48b60, trim: 0xe7c58d, grid: 0xf0d6aa },
-		city: { base: 0x252b37, tile: 0x515e6b, alternate: 0x424e5b, trim: 0x6ba8c7, grid: 0xc6e8f4 },
-		flowers: { base: 0x405333, tile: 0x73934d, alternate: 0x8eaa60, trim: 0xf5c1d5, grid: 0xf8e8ad },
-		spikes: { base: 0x201c2b, tile: 0x494052, alternate: 0x342e3c, trim: 0x9d8caf, grid: 0xd9c4ef },
-		galaxy: { base: 0x15122e, tile: 0x34245f, alternate: 0x241943, trim: 0xb68bff, grid: 0xd4bdff },
+		ice: { base: 0x47738a, tile: 0xc9f1ff, alternate: 0x89d5f3, trim: 0xe4ffff, grid: 0x35657c },
+		lava: { base: 0x52241b, tile: 0xb4694b, alternate: 0x8e4939, trim: 0xffa52f, grid: 0x562b20 },
+		forest: { base: 0x36563a, tile: 0x91b68c, alternate: 0x759c78, trim: 0x9acb63, grid: 0x2d5237 },
+		garden: { base: 0x49623b, tile: 0xa5c67a, alternate: 0x84a85e, trim: 0xc3a36a, grid: 0x395534 },
+		village: { base: 0x604633, tile: 0xd5b68f, alternate: 0xbd9469, trim: 0xe7c58d, grid: 0x523b2a },
+		city: { base: 0x3c4652, tile: 0xb3c2cf, alternate: 0x94a7b6, trim: 0x6ba8c7, grid: 0x313d4a },
+		flowers: { base: 0x51643b, tile: 0xb5c989, alternate: 0x95b66d, trim: 0xf5c1d5, grid: 0x435535 },
+		spikes: { base: 0x494052, tile: 0xa99db7, alternate: 0x877b9a, trim: 0x9d8caf, grid: 0x463d50 },
+		galaxy: { base: 0x25203e, tile: 0x625381, alternate: 0x47365d, trim: 0xb68bff, grid: 0x211c38 },
 		marble: { base: 0x303743, tile: 0xbfc6d1, alternate: 0x8995a5, trim: 0xf3f5f8, grid: 0xffffff },
-		ocean: { base: 0x073a50, tile: 0x087d91, alternate: 0x0a6278, trim: 0x62e7d4, grid: 0xb0fff2 },
-		gold: { base: 0x4f3910, tile: 0xb78a2c, alternate: 0x88621d, trim: 0xffe189, grid: 0xfff1a8 }
+		ocean: { base: 0x245b66, tile: 0x72c6c8, alternate: 0x4ea4b2, trim: 0x62e7d4, grid: 0x174d5b },
+		gold: { base: 0x6a5320, tile: 0xe2c76f, alternate: 0xc8a951, trim: 0xffe189, grid: 0x5c481b }
 	};
 
 	let boardModel = "wood";
@@ -154,7 +154,20 @@ export function createBoard(THREE, scene, boardSize, boardModelSelect, profile, 
 		const duration = 720;
 
 		return new Promise(resolve => {
+			let resolved = false;
+			const finish = () => {
+				if (resolved) return;
+				resolved = true;
+				scene.remove(actor);
+				actor.traverse(object => {
+					if (object.geometry) object.geometry.dispose();
+					if (object.material) object.material.dispose();
+				});
+				resolve();
+			};
+			const fallback = setTimeout(finish, duration + 450);
 			function step(now) {
+				if (resolved) return;
 				const progress = Math.min(1, (now - startedAt) / duration);
 				const eased = progress * progress * (3 - 2 * progress);
 				actor.position.lerpVectors(start, destination, eased);
@@ -166,14 +179,8 @@ export function createBoard(THREE, scene, boardSize, boardModelSelect, profile, 
 					requestAnimationFrame(step);
 					return;
 				}
-				setTimeout(() => {
-					scene.remove(actor);
-					actor.traverse(object => {
-						if (object.geometry) object.geometry.dispose();
-						if (object.material) object.material.dispose();
-					});
-					resolve();
-				}, 120);
+				clearTimeout(fallback);
+				setTimeout(finish, 120);
 			}
 			requestAnimationFrame(step);
 		});
@@ -428,5 +435,118 @@ export function createBoard(THREE, scene, boardSize, boardModelSelect, profile, 
 		tileGeometry = createBeveledTileGeometry(THREE, 0.94, 0.07, scene.userData.renderQuality);
 		setBoardModel(boardModel, nextProfile);
 	}
-	return { ground, highlight, grid, setBoardModel, setQuality, animateDelivery };
+	let winningLine = null;
+	let winningHighlights = [];
+	let winningStartedAt = 0;
+	let winningLineStart = null;
+	let winningLineDirection = null;
+
+	function clearWinningLine() {
+		if (winningLine) {
+			scene.remove(winningLine);
+			winningLine.geometry.dispose();
+			winningLine.material.dispose();
+			winningLine = null;
+		}
+		winningLineStart = null;
+		winningLineDirection = null;
+		winningHighlights.forEach(mesh => {
+			scene.remove(mesh);
+			mesh.geometry.dispose();
+			mesh.material.dispose();
+		});
+		winningHighlights = [];
+	}
+
+	function showWinningLine(cells, color) {
+		clearWinningLine();
+		if (!cells || cells.length < 2) return;
+		const offset = boardSize / 2 - 0.5;
+		const first = cells[0];
+		const last = cells[cells.length - 1];
+		const start = new THREE.Vector3(first.column - offset, 0.2, first.row - offset);
+		const end = new THREE.Vector3(last.column - offset, 0.2, last.row - offset);
+		const direction = end.clone().sub(start);
+		const geometry = new THREE.CylinderGeometry(0.035, 0.035, direction.length(), 12);
+		const material = new THREE.MeshBasicMaterial({
+			color,
+			depthTest: false,
+			transparent: true,
+			opacity: 0.96
+		});
+		winningLine = new THREE.Mesh(geometry, material);
+		winningLine.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.clone().normalize());
+		winningLine.position.copy(start);
+		winningLine.scale.y = 0.001;
+		winningLine.renderOrder = 20;
+		scene.add(winningLine);
+		winningLineStart = start;
+		winningLineDirection = direction;
+		const ringGeometry = new THREE.TorusGeometry(0.35, 0.025, 8, 28);
+		cells.forEach(cell => {
+			const ring = new THREE.Mesh(ringGeometry.clone(), new THREE.MeshBasicMaterial({
+				color,
+				transparent: true,
+				opacity: 0.75,
+				depthTest: false
+			}));
+			ring.rotation.x = -Math.PI / 2;
+			ring.position.set(cell.column - offset, 0.1, cell.row - offset);
+			ring.renderOrder = 19;
+			scene.add(ring);
+			winningHighlights.push(ring);
+		});
+		ringGeometry.dispose();
+		winningStartedAt = performance.now();
+	}
+
+	function updateWinningLine(time) {
+		if (!winningLine) return;
+		const progress = Math.min(1, (time - winningStartedAt) / 650);
+		winningLine.scale.y = Math.max(0.001, progress);
+		winningLine.position.copy(winningLineStart).addScaledVector(winningLineDirection, progress / 2);
+		const pulse = 0.72 + (Math.sin(time / 180) + 1) * 0.14;
+		winningHighlights.forEach(ring => {
+			ring.material.opacity = pulse;
+			ring.scale.setScalar(1 + (1 - pulse) * 0.12);
+		});
+	}
+
+	function resizeBoard(nextBoardSize) {
+		boardSize = nextBoardSize;
+		clearWinningLine();
+		ground.geometry.dispose();
+		ground.geometry = new THREE.PlaneGeometry(boardSize, boardSize);
+		highlight.geometry.dispose();
+		highlight.geometry = new THREE.PlaneGeometry(1, 1);
+		scene.remove(grid);
+		grid.geometry.dispose();
+		grid.material.dispose();
+		grid = new THREE.GridHelper(boardSize, boardSize);
+		scene.add(grid);
+		tileGeometry = createBeveledTileGeometry(THREE, 0.94, 0.07, scene.userData.renderQuality);
+		setBoardModel(boardModel);
+	}
+
+	function dispose() {
+		clearWinningLine();
+		scene.remove(ground, highlight, grid);
+		ground.geometry.dispose();
+		ground.material.dispose();
+		highlight.geometry.dispose();
+		highlight.material.dispose();
+		grid.geometry.dispose();
+		grid.material.dispose();
+		if (boardModelGroup) {
+			scene.remove(boardModelGroup);
+			boardModelGroup.traverse(object => {
+				if (object.geometry && object.geometry !== tileGeometry) object.geometry.dispose();
+			});
+		}
+		if (themeMaterials) themeMaterials.dispose();
+		instanceMaterials.forEach(material => material.dispose());
+		tileGeometry.dispose();
+	}
+
+	return { ground, highlight, get grid() { return grid; }, setBoardModel, setQuality, animateDelivery, resizeBoard, showWinningLine, updateWinningLine, clearWinningLine, dispose };
 }

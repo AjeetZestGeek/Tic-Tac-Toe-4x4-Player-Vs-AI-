@@ -1,19 +1,19 @@
 const PRESETS = {
-	wood: { tile: 0x94613a, alternate: 0x774722, base: 0x4a2d18, trim: 0xe2ad64, roughness: 0.68, metalness: 0.04 },
-	neon: { tile: 0x102936, alternate: 0x0b202b, base: 0x07121b, trim: 0x00e5ff, roughness: 0.32, metalness: 0.48, emissive: 0x002f3b },
+	wood: { tile: 0xc99a68, alternate: 0xaa7645, base: 0x68472a, trim: 0xe2ad64, roughness: 0.68, metalness: 0.04 },
+	neon: { tile: 0x355868, alternate: 0x284550, base: 0x13212b, trim: 0x00e5ff, roughness: 0.32, metalness: 0.48, emissive: 0x002f3b },
 	candy: { tile: 0xff8fc7, alternate: 0x9fe8ff, base: 0x682b65, trim: 0xfff3a6, roughness: 0.24, metalness: 0.04, clearcoat: 0.65 },
-	ice: { tile: 0x9ce8ff, alternate: 0x64bde4, base: 0x194f73, trim: 0xe4ffff, roughness: 0.2, metalness: 0.18, clearcoat: 0.7 },
-	lava: { tile: 0x751e12, alternate: 0x9d3515, base: 0x42130e, trim: 0xffa52f, roughness: 0.82, metalness: 0.05, emissive: 0x3f0800 },
-	forest: { tile: 0x38734a, alternate: 0x28573a, base: 0x173b29, trim: 0x9acb63, roughness: 0.86, metalness: 0.02 },
-	garden: { tile: 0x527b3d, alternate: 0x71964d, base: 0x26452a, trim: 0xc3a36a, roughness: 0.8, metalness: 0.02 },
-	village: { tile: 0x9b704b, alternate: 0xb48b60, base: 0x4b3325, trim: 0xe7c58d, roughness: 0.72, metalness: 0.04 },
-	city: { tile: 0x515e6b, alternate: 0x424e5b, base: 0x252b37, trim: 0x6ba8c7, roughness: 0.48, metalness: 0.24 },
-	flowers: { tile: 0x73934d, alternate: 0x8eaa60, base: 0x405333, trim: 0xf5c1d5, roughness: 0.7, metalness: 0.02 },
-	spikes: { tile: 0x494052, alternate: 0x342e3c, base: 0x201c2b, trim: 0x9d8caf, roughness: 0.82, metalness: 0.16 },
-	galaxy: { tile: 0x34245f, alternate: 0x241943, base: 0x15122e, trim: 0xb68bff, roughness: 0.3, metalness: 0.36, emissive: 0x180b31 },
+	ice: { tile: 0xc9f1ff, alternate: 0x89d5f3, base: 0x47738a, trim: 0xe4ffff, roughness: 0.2, metalness: 0.18, clearcoat: 0.7 },
+	lava: { tile: 0xb4694b, alternate: 0x8e4939, base: 0x52241b, trim: 0xffa52f, roughness: 0.82, metalness: 0.05, emissive: 0x3f0800 },
+	forest: { tile: 0x91b68c, alternate: 0x759c78, base: 0x36563a, trim: 0x9acb63, roughness: 0.86, metalness: 0.02 },
+	garden: { tile: 0xa5c67a, alternate: 0x84a85e, base: 0x49623b, trim: 0xc3a36a, roughness: 0.8, metalness: 0.02 },
+	village: { tile: 0xd5b68f, alternate: 0xbd9469, base: 0x604633, trim: 0xe7c58d, roughness: 0.72, metalness: 0.04 },
+	city: { tile: 0xb3c2cf, alternate: 0x94a7b6, base: 0x3c4652, trim: 0x6ba8c7, roughness: 0.48, metalness: 0.24 },
+	flowers: { tile: 0xb5c989, alternate: 0x95b66d, base: 0x51643b, trim: 0xf5c1d5, roughness: 0.7, metalness: 0.02 },
+	spikes: { tile: 0xa99db7, alternate: 0x877b9a, base: 0x494052, trim: 0x9d8caf, roughness: 0.82, metalness: 0.16 },
+	galaxy: { tile: 0x625381, alternate: 0x47365d, base: 0x25203e, trim: 0xb68bff, roughness: 0.3, metalness: 0.36, emissive: 0x180b31 },
 	marble: { tile: 0xbfc6d1, alternate: 0x8995a5, base: 0x303743, trim: 0xf3f5f8, roughness: 0.22, metalness: 0.08, clearcoat: 0.5 },
-	ocean: { tile: 0x087d91, alternate: 0x0a6278, base: 0x073a50, trim: 0x62e7d4, roughness: 0.28, metalness: 0.18, clearcoat: 0.45 },
-	gold: { tile: 0xb78a2c, alternate: 0x88621d, base: 0x4f3910, trim: 0xffe189, roughness: 0.32, metalness: 0.62 }
+	ocean: { tile: 0x72c6c8, alternate: 0x4ea4b2, base: 0x245b66, trim: 0x62e7d4, roughness: 0.28, metalness: 0.18, clearcoat: 0.45 },
+	gold: { tile: 0xe2c76f, alternate: 0xc8a951, base: 0x6a5320, trim: 0xffe189, roughness: 0.32, metalness: 0.62 }
 };
 
 function createTexture(THREE, theme, profile, roughness = false) {

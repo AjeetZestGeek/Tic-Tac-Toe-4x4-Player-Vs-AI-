@@ -5,7 +5,7 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<link rel="icon" type="image/x-icon" href="img/4_4TicTacToe.png">
-	<link rel="stylesheet" href="./css/style.css?v=2">
+	<link rel="stylesheet" href="./css/style.css?v=5">
 	<title>Tic Tac Toe</title>
 	<style type="text/css">
 		canvas {
@@ -123,6 +123,13 @@
 			background: #ffea00;
 			color: #111;
 		}
+		.new-game-button {
+			width: auto;
+			min-width: 104px;
+			min-height: 42px;
+			flex: 0 0 auto;
+			white-space: nowrap;
+		}
 		.status-bar {
 			display: flex;
 			justify-content: space-between;
@@ -197,7 +204,7 @@
 			left: 50%;
 			bottom: 16px;
 			transform: translateX(-50%);
-			max-width: calc(100% - 170px);
+			max-width: calc(100% - 300px);
 			margin: 0;
 			padding: 8px 12px;
 			border: 1px solid rgb(255 255 255 / 14%);
@@ -215,12 +222,14 @@
 			.control-group select, .action-button { min-height: 36px; font-size: 12px; }
 			.nav-trigger, .restart-button { min-height: 38px; }
 			.restart-button { min-width: 88px; }
+			.new-game-button { min-width: 82px; min-height: 38px; }
 			.status-bar { font-size: 14px; }
 		}
 		@media (max-width: 560px) {
 			.control-nav { gap: 5px; padding: 6px; }
 			.nav-trigger { padding: 0 9px; font-size: 10px; letter-spacing: .04em; }
 			.restart-button { min-width: 72px; padding: 0 8px; font-size: 11px; }
+			.new-game-button { min-width: 62px; min-height: 36px; padding: 0 7px; font-size: 11px; }
 			.dropdown-menu { top: calc(100% + 6px); width: min(310px, calc(100vw - 16px)); padding: 12px; gap: 10px; }
 			.nav-dropdown.theme-dropdown .dropdown-menu { left: auto; right: 0; }
 			.control-group { grid-template-columns: minmax(82px, .75fr) minmax(0, 1.25fr); gap: 7px; }
@@ -229,7 +238,7 @@
 			.history-list { max-height:calc(100vh - 300px); }
 			.history-toggle { right:8px; bottom:8px; }
 			.game-result { width:calc(100% - 32px); min-width:0; }
-			.board-help { left: 8px; bottom: 12px; transform: none; max-width: calc(100% - 140px); padding: 7px 9px; font-size: 10px; }
+			.board-help { left: 8px; bottom: 54px; transform: none; max-width: calc(100% - 16px); padding: 7px 9px; font-size: 10px; }
 		}
 		@media (max-height: 700px) {
 			.control-panel { top: 4px; }
@@ -373,6 +382,7 @@
 					</div>
 				</div>
 			</div>
+			<button id="new-game-button" class="action-button new-game-button" type="button">New Game</button>
 			<button id="restart-button" class="action-button restart-button" type="button" onclick="restartFun()">Restart</button>
 		</div>
 		<div class="status-bar">
@@ -381,8 +391,154 @@
 		</div>
 	</nav>
 	<p class="board-help">Drag to pan · Right-drag to rotate · Scroll to zoom</p>
+	<section id="welcome-screen" class="welcome-screen" aria-labelledby="welcome-title">
+		<div class="welcome-card">
+			<div class="welcome-copy">
+				<p class="welcome-eyebrow">A little strategy, a lot of dimension</p>
+				<h1 id="welcome-title">Tic Tac Toe <span>3D</span></h1>
+				<p>Choose your players and board, then place your tokens to build a winning line in a richly themed 3D world.</p>
+				<div class="welcome-instruction" aria-live="polite">
+					<strong>How to play</strong>
+					<span id="welcome-rule">Connect 4 consecutive tokens horizontally, vertically, or diagonally to win.</span>
+				</div>
+				<div class="welcome-token-preview" aria-live="polite">
+					<div><span id="welcome-token-one" class="token-preview token-preview-one">●</span><span id="welcome-token-one-name">Funny alien</span></div>
+					<span class="preview-vs">VS</span>
+					<div><span id="welcome-token-two" class="token-preview token-preview-two">●</span><span id="welcome-token-two-name">Little robot</span></div>
+				</div>
+			</div>
+			<form id="welcome-form" class="welcome-form">
+				<h2>Set up your game</h2>
+				<div class="welcome-field">
+					<label for="welcome-mode">Game mode</label>
+					<select id="welcome-mode">
+						<option value="player-ai">Player vs AI</option>
+						<option value="ai-player">AI vs Player</option>
+						<option value="player-player">Player vs Player</option>
+					</select>
+				</div>
+				<div class="welcome-field">
+					<label for="welcome-board-size">Board size</label>
+					<select id="welcome-board-size">
+						<option value="3">3 × 3</option>
+						<option value="4">4 × 4</option>
+						<option value="5">5 × 5</option>
+						<option value="6">6 × 6</option>
+						<option value="7">7 × 7</option>
+					</select>
+				</div>
+				<div class="welcome-field">
+					<label for="welcome-win-length">Tokens to win</label>
+					<select id="welcome-win-length"></select>
+				</div>
+				<div id="welcome-player-fields" class="welcome-player-fields"></div>
+				<div class="welcome-form-actions">
+					<button id="start-game-button" class="action-button start-game-button" type="submit">Start Game</button>
+					<button id="welcome-rules-button" class="action-button rules-action-button" type="button">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5zm0 0v16M8 7h8M8 11h8"/></svg>
+						Rules
+					</button>
+				</div>
+			</form>
+		</div>
+	</section>
+	<section id="rules-page" class="rules-page" role="dialog" aria-modal="true" aria-labelledby="rules-title" aria-describedby="rules-intro" hidden>
+		<div class="rules-shell">
+			<header class="rules-header">
+				<div>
+					<p class="rules-eyebrow">Quick guide</p>
+					<h1 id="rules-title">How to Play Tic Tac Toe 3D</h1>
+					<p id="rules-intro">Choose a mode, take turns, and connect your tokens in a straight line on the 3D board.</p>
+				</div>
+				<button id="close-rules-button" class="rules-close" type="button" aria-label="Close rules">×</button>
+			</header>
+			<div class="rules-content">
+				<section class="rules-card rules-objective">
+					<h2><span aria-hidden="true">🎯</span> Objective of the Game</h2>
+					<p>Place your tokens to make a continuous straight line. You win when you connect the number selected in <strong>Tokens to Win</strong> before your opponent does.</p>
+				</section>
+				<section class="rules-card rules-winning">
+					<h2><span aria-hidden="true">🏆</span> Winning Conditions</h2>
+					<p class="rules-dynamic-note">Connect <strong id="rules-win-count">3</strong> consecutive tokens in any of these directions:</p>
+					<div class="rules-examples">
+						<article class="rules-example">
+							<div class="rules-example-board" id="horizontal-example" aria-label="Horizontal winning example"></div>
+							<h3>Horizontal</h3>
+							<p id="horizontal-caption">Same row</p>
+						</article>
+						<article class="rules-example">
+							<div class="rules-example-board" id="vertical-example" aria-label="Vertical winning example"></div>
+							<h3>Vertical</h3>
+							<p id="vertical-caption">Same column</p>
+						</article>
+						<article class="rules-example">
+							<div class="rules-example-board" id="diagonal-example" aria-label="Diagonal winning example"></div>
+							<h3>Diagonal</h3>
+							<p id="diagonal-caption">Either diagonal direction</p>
+						</article>
+						<article class="rules-example">
+							<div class="rules-example-board rules-draw-board" id="draw-example" aria-label="Draw example with a full board and no winning line"></div>
+							<h3>Draw</h3>
+							<p>Full board, no winning line</p>
+						</article>
+					</div>
+				</section>
+				<section class="rules-card">
+					<h2><span aria-hidden="true">▦</span> Board Size</h2>
+					<p>Choose a board from <strong>3 × 3 to 7 × 7</strong>. A larger board offers more cells and possible winning lines. The selected win length cannot exceed the board size.</p>
+				</section>
+				<section class="rules-card">
+					<h2><span aria-hidden="true">🔢</span> Tokens to Win</h2>
+					<p>Choose 3, 4, 5, or a higher number of consecutive tokens, up to your board size. The complete run must be continuous horizontally, vertically, or diagonally.</p>
+				</section>
+				<section class="rules-card">
+					<h2><span aria-hidden="true">👥</span> Game Modes</h2>
+					<ul>
+						<li><strong>Player vs AI:</strong> You play against the computer; you move first.</li>
+						<li><strong>AI vs Player:</strong> The computer makes the first move.</li>
+						<li><strong>Player vs Player:</strong> Two people take turns on the same device.</li>
+					</ul>
+				</section>
+				<section class="rules-card">
+					<h2><span aria-hidden="true">👆</span> Turns and Moves</h2>
+					<ul>
+						<li>Players take turns placing a token in an available empty cell.</li>
+						<li>An occupied cell cannot be selected again.</li>
+						<li>The game checks for a winner after each move.</li>
+					</ul>
+				</section>
+				<section class="rules-card">
+					<h2><span aria-hidden="true">🤝</span> Draw Condition</h2>
+					<p>The game is a draw when every cell is filled and neither player has completed the required winning line.</p>
+				</section>
+				<section class="rules-card">
+					<h2><span aria-hidden="true">🤖</span> AI Difficulty</h2>
+					<p>Choose an AI level from <strong>Level 0 to Level 6</strong> in Game Settings. Higher levels search further ahead and use more advanced move evaluation. The AI is not guaranteed to be unbeatable.</p>
+				</section>
+				<section class="rules-card">
+					<h2><span aria-hidden="true">⚙️</span> Restart and Game Settings</h2>
+					<ul>
+						<li>Select <strong>Restart</strong> to start the current setup over.</li>
+						<li>Use <strong>Game Settings</strong> to change mode, AI level, board size, or Tokens to Win.</li>
+						<li>Use <strong>THEME</strong> to choose a board theme, different token models, and token animations.</li>
+					</ul>
+				</section>
+				<section class="rules-card">
+					<h2><span aria-hidden="true">📚</span> Game History</h2>
+					<p>Completed games are saved locally in this browser. Game History shows the mode, AI level, board size, Tokens to Win, and winner or draw. Select <strong>Check all moves</strong> on a game to see its individual moves.</p>
+				</section>
+			</div>
+			<footer class="rules-footer">Good luck, and have fun!</footer>
+		</div>
+	</section>
+	<button id="game-rules-button" class="action-button game-rules-button" type="button" aria-haspopup="dialog">
+		<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5zm0 0v16M8 7h8M8 11h8"/></svg>
+		Rules
+	</button>
 	<div id="game-result" class="game-result" role="dialog" aria-modal="true" aria-labelledby="result-title">
+		<button id="close-result-button" class="result-close" type="button" aria-label="Close game result">×</button>
 		<h2 id="result-title">Game finished</h2>
+		<p id="result-details"></p>
 		<button id="play-again-button" class="action-button" type="button" onclick="restartFun()">Play Again</button>
 	</div>
 	<button id="history-toggle" class="action-button history-toggle" type="button" aria-controls="history-panel" aria-expanded="false">Game History</button>
@@ -397,7 +553,7 @@
 		<div id="history-list" class="history-list"></div>
 	</aside>
 	<noscript><p class="text">JavaScript is required to play this game.</p></noscript>
-	<script type="module" src="./js/logic.js"></script>
+	<script type="module" src="./js/logic.js?v=4"></script>
 </body>
 
 </html>

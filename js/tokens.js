@@ -12,7 +12,7 @@ const TOKEN_OPTIONS = {
 	ghost: "Friendly ghost"
 };
 
-export function createTokenSystem(THREE, token1Select, token2Select) {
+export function createTokenSystem(THREE, token1Select, token2Select, environmentTexture = null) {
 	let token1Type = "alien";
 	let token2Type = "robot";
 	try {
@@ -51,15 +51,139 @@ export function createTokenSystem(THREE, token1Select, token2Select) {
 	updateTokenSelections(token1Select);
 
 	const materialCache = new Map();
+	const textureMaps = new Map();
+
+	function createTextureMaps(type, metalBody, roughness) {
+		if (!textureMaps.has(type) && typeof document !== "undefined") {
+			const size = 128;
+			const makeCanvas = () => {
+				const canvas = document.createElement("canvas");
+				canvas.width = size;
+				canvas.height = size;
+				return canvas;
+			};
+			const colorCanvas = makeCanvas();
+			const colorContext = colorCanvas.getContext("2d");
+			colorContext.fillStyle = "#fff";
+			colorContext.fillRect(0, 0, size, size);
+			colorContext.strokeStyle = "rgba(30,35,45,.10)";
+			colorContext.lineWidth = 2;
+			if (type === "robot" || type === "rocket" || type === "ufo" || type === "crown") {
+				for (let line = 0; line < 18; line++) {
+					const y = line * 8;
+					colorContext.beginPath();
+					colorContext.moveTo(0, y);
+					colorContext.lineTo(size, y + 3);
+					colorContext.stroke();
+				}
+			} else if (type === "dinosaur" || type === "pumpkin" || type === "fish") {
+				for (let y = 8; y < size; y += 16) {
+					for (let x = (y / 16 % 2) * 8; x < size; x += 16) {
+						colorContext.beginPath();
+						colorContext.arc(x, y, 4, 0, Math.PI * 2);
+						colorContext.stroke();
+					}
+				}
+			} else {
+				for (let index = 0; index < 36; index++) {
+					const x = (index * 37) % size;
+					const y = (index * 61) % size;
+					colorContext.fillStyle = "rgba(40,50,70,.08)";
+					colorContext.fillRect(x, y, 2, 2);
+				}
+			}
+
+			const roughnessCanvas = makeCanvas();
+			const roughnessContext = roughnessCanvas.getContext("2d");
+			const roughnessValue = Math.round(roughness * 255);
+			roughnessContext.fillStyle = `rgb(${roughnessValue},${roughnessValue},${roughnessValue})`;
+			roughnessContext.fillRect(0, 0, size, size);
+			roughnessContext.strokeStyle = "rgba(255,255,255,.12)";
+			for (let y = 0; y < size; y += 12) {
+				roughnessContext.beginPath();
+				roughnessContext.moveTo(0, y);
+				roughnessContext.lineTo(size, y + 2);
+				roughnessContext.stroke();
+			}
+
+			const normalCanvas = makeCanvas();
+			const normalContext = normalCanvas.getContext("2d");
+			normalContext.fillStyle = "rgb(128,128,255)";
+			normalContext.fillRect(0, 0, size, size);
+			normalContext.strokeStyle = "rgba(128,138,245,.5)";
+			normalContext.lineWidth = 2;
+			for (let line = 0; line < size; line += 12) {
+				normalContext.beginPath();
+				normalContext.moveTo(0, line);
+				normalContext.lineTo(size, line + 2);
+				normalContext.stroke();
+			}
+
+			const colorMap = new THREE.CanvasTexture(colorCanvas);
+			const roughnessMap = new THREE.CanvasTexture(roughnessCanvas);
+			const normalMap = new THREE.CanvasTexture(normalCanvas);
+			colorMap.encoding = THREE.sRGBEncoding;
+			roughnessMap.encoding = THREE.LinearEncoding;
+			normalMap.encoding = THREE.LinearEncoding;
+			for (const texture of [colorMap, roughnessMap, normalMap]) {
+				texture.anisotropy = 4;
+				texture.needsUpdate = true;
+			}
+			textureMaps.set(type, {
+				map: colorMap,
+				roughnessMap,
+				normalMap,
+				metalnessMap: new THREE.CanvasTexture(makeMetalnessCanvas(metalBody, size))
+			});
+			const maps = textureMaps.get(type);
+			maps.metalnessMap.encoding = THREE.LinearEncoding;
+			maps.metalnessMap.anisotropy = 4;
+			maps.metalnessMap.needsUpdate = true;
+		}
+		return textureMaps.get(type) || {};
+	}
+
+	function makeMetalnessCanvas(metalBody, size) {
+		const canvas = document.createElement("canvas");
+		canvas.width = size;
+		canvas.height = size;
+		const context = canvas.getContext("2d");
+		const value = metalBody ? 190 : 35;
+		context.fillStyle = `rgb(${value},${value},${value})`;
+		context.fillRect(0, 0, size, size);
+		return canvas;
+	}
+
 	function makeToken(type) {
 		const group = new THREE.Group();
-		const material = (color, roughness = 0.32, metalness = 0.08) => {
-			const key = `${color}:${roughness}:${metalness}`;
+		const metalBody = ["robot", "rocket", "ufo", "crown"].includes(type);
+		const material = (color, roughness = metalBody ? 0.24 : 0.34, metalness = metalBody ? 0.5 : 0.08) => {
+			const key = `${type}:${color}:${roughness}:${metalness}`;
 			if (!materialCache.has(key)) {
-				const settings = { color, roughness, metalness };
+				const glowColors = {
+					robot: [0xff334f, 0xffd84a],
+					rocket: [0x58b8ff],
+					ufo: [0xfff6b0],
+					crystal: [0x66e8ff],
+					crown: [0xff4b73, 0x57dfff],
+					pumpkin: [0x26130a]
+				};
+				const emissive = glowColors[type]?.includes(color) ? color : 0x000000;
+				const settings = {
+					color,
+					roughness,
+					metalness,
+					emissive,
+					emissiveIntensity: emissive ? 0.62 : 0,
+					...createTextureMaps(type, metalBody, roughness)
+				};
+				if (environmentTexture && metalness > 0.25) {
+					settings.envMap = environmentTexture;
+					settings.envMapIntensity = 0.28;
+				}
 				if (THREE.MeshPhysicalMaterial) {
 					settings.clearcoat = 0.18;
-					settings.clearcoatRoughness = 0.38;
+					settings.clearcoatRoughness = 0.28;
 				}
 				materialCache.set(key, THREE.MeshPhysicalMaterial
 					? new THREE.MeshPhysicalMaterial(settings)

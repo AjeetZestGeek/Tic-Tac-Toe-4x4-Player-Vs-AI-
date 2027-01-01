@@ -18,15 +18,76 @@ No package installation or build step is required.
 
 ## Playing the game
 
+### Welcome and player setup
+
+The welcome screen appears when the game opens and whenever **New Game** is selected. It previews the chosen tokens, explains the current win condition, and lets players configure the game mode, board size, win length, and player names before starting. The available win lengths update to match the board size. Names are trimmed, limited to 24 characters, saved locally, and used in turn prompts, results, and move history. A blank name falls back to its default.
+
+Select **Rules** on the welcome screen to open the game guide without starting a match. Close it with the **×** button or Escape to return to the welcome screen.
+
 ### Navigation
 
-The top navigation has three persistent controls:
+The top navigation has the persistent game controls:
 
 - **Game Settings** opens a vertically stacked menu for Mode, AI Level, Board Size, and Tokens to Win.
 - **THEME** opens a vertically stacked menu for Board, Token 1, Token 2, Animation, and Rendering Quality.
+- **New Game** opens the welcome screen for a fresh match with configurable players and names.
 - **Restart** starts a fresh game using the current settings.
 
-Only one dropdown is open at a time. Click the active menu button again, click outside the dropdown, or press Escape to close it. Changing a game setting restarts the page with that selection. Theme and animation changes can be applied during a game.
+The **Rules** button stays at the bottom-left of the game interface on desktop, tablet, and mobile. It opens the same Rules page as the welcome-screen button. The Rules page is an overlay: closing it with **×**, clicking outside its card, or pressing Escape returns to the screen that was underneath (welcome, active game, or completed game) without resetting the board, changing the turn, or clearing history.
+
+Only one dropdown is open at a time. Click the active menu button again, click outside the dropdown, or press Escape to close it. Game-setting changes and restarts reset the current match without reloading the page. Theme and animation changes can be applied during a game.
+
+On a win, the result popup names the winner and token and identifies the horizontal, vertical, or diagonal direction. The exact winning cells are traced on the board and stay highlighted when the popup is closed. Closing the popup does not reset a finished match.
+
+## Game Rules
+
+### Objective of the Game
+
+Place tokens to form a continuous straight line. A player wins by connecting the number of consecutive tokens selected in **Tokens to Win** before the opponent does.
+
+### Winning Conditions
+
+The required tokens must be in one uninterrupted line in any of these directions:
+
+- **Horizontal:** the same row.
+- **Vertical:** the same column.
+- **Diagonal:** either diagonal direction.
+
+The Rules page shows illustrated examples. Their winning line and token count update to the current setup when the page opens.
+
+### Board Size
+
+Choose a board size from **3 × 3** through **7 × 7**. The board size controls how many cells and possible winning combinations are available. The selected win length cannot be greater than the board size.
+
+### Tokens to Win
+
+Choose 3, 4, 5, or a higher available count, up to the selected board size. The complete count must be consecutive and continuous in a horizontal, vertical, or diagonal line.
+
+### Game Modes
+
+- **Player vs AI:** a human plays against the computer; the human moves first.
+- **AI vs Player:** the computer makes the first move, followed by the human.
+- **Player vs Player:** two humans take turns on the same device.
+
+### Turns and Moves
+
+Players take turns selecting an available empty cell. An occupied cell cannot be selected again. After each move, the game checks whether that move completed a winning combination.
+
+### Draw Condition
+
+The game is a draw when every board cell is filled and neither player has completed the selected winning line.
+
+### AI Difficulty
+
+AI difficulty is selectable from **Level 0** through **Level 6** in Game Settings. Higher levels search further ahead using the game's move evaluation. Difficulty can affect the AI's choices; the AI is not guaranteed to be unbeatable.
+
+### Restart and Game Settings
+
+Use **Restart** to begin the current configuration again. **Game Settings** lets you change the mode, AI level, board size, and Tokens to Win. **THEME** lets you select a board theme, token models, and token animation. Restarting or changing game settings starts a new match.
+
+### Game History
+
+Completed games are saved locally in the browser. History summaries include the game mode, AI level, board size, Tokens to Win, and winner or draw. Select **Check all moves** on a history entry to review that game's individual moves.
 
 ### Game settings
 
@@ -57,7 +118,7 @@ Choose different models for Token 1 and Token 2. The picker disables the model c
 - Royal crown
 - Friendly ghost
 
-Token models are generated from Three.js geometry. Each is aligned to rest on the board tile surface.
+Token models are generated from Three.js geometry with smooth primitives, physically based materials, procedural base-color, roughness, normal, and metalness maps, plus static environment reflections for metallic models. Suitable small details use emissive materials so the existing bloom effect can make them glow. Each model is aligned to rest on the board tile surface.
 
 ### Board themes
 
@@ -69,14 +130,14 @@ There are 15 selectable board styles:
 | Neon circuit | Dark board with bright cyan trim |
 | Candy tiles | Bright candy-colored tiles |
 | Ice palace | Cool blue, icy tiles |
-| Lava | Dark volcanic tiles, basalt rocks, and glowing fissures |
-| Forest moss | Green forest palette |
-| Garden | Green tiles, leafy borders, and corner trees |
-| Village | Earthy tiles with corner houses |
-| City | Slate tiles with small illuminated buildings |
-| Flowers | Garden tiles with colorful border flowers |
-| Spikes | Dark tiles ringed with stone spikes |
-| Galaxy night | Purple cosmic palette |
+| Lava | Lighter warm stone tiles, basalt rocks, and glowing fissures |
+| Forest moss | Lighter moss and stone palette |
+| Garden | Light green tiles, leafy borders, and corner trees |
+| Village | Light earthy tiles with corner houses |
+| City | Light slate tiles with small illuminated buildings |
+| Flowers | Light garden tiles with colorful border flowers |
+| Spikes | Pale stone tiles ringed with stone spikes |
+| Galaxy night | Lighter purple cosmic tiles |
 | Marble hall | Light and dark stone tiles |
 | Ocean reef | Teal underwater palette |
 | Golden arena | Gold and bronze palette |
@@ -148,7 +209,9 @@ Use **Check all moves** to reveal the move-by-move record for an individual game
 
 ## Responsive layout and accessibility
 
-The game uses responsive navigation and canvas sizing for desktop, laptop, tablet, and mobile viewports. The board canvas is positioned below the navigation area. Controls use labels and accessible names; dropdowns expose expanded state, game status uses live regions, and the game result is presented as a dialog.
+The game uses responsive navigation and canvas sizing for desktop, laptop, tablet, and mobile viewports. The board canvas is positioned below the navigation area. The Rules button remains reachable at the bottom of the game interface, and the Rules page reflows into a scrollable single-column layout on narrow screens.
+
+Controls use labels and accessible names; dropdowns expose expanded state, game status uses live regions, and the game result is presented as a dialog. The Rules page is a modal dialog: opening it moves keyboard focus to its close button, Tab and Shift+Tab stay within the page, and Escape closes it and restores focus to the button that opened it. Closing the Rules page preserves the underlying welcome, active, or completed-game state.
 
 The 3D view requires browser WebGL support. Performance may vary with device GPU, viewport size, and selected board theme.
 
@@ -166,6 +229,7 @@ The game uses `localStorage` for:
 | `token1`, `token2` | Selected token models |
 | `tokenAnimations` | Selected token animation mode |
 | `renderQuality` | Auto, Low, Medium, or High rendering profile |
+| `playerOneName`, `playerTwoName`, `aiName` | Saved player and AI display names |
 | `gameHistory` | Completed game summaries and move records |
 
 Data is local to the browser profile and is not synchronized to a server. Clearing browser site data removes these settings and history.
@@ -174,9 +238,9 @@ Data is local to the browser profile and is not synchronized to a server. Cleari
 
 | File | Responsibility |
 |---|---|
-| `index.html` | Game controls, menus, status, result dialog, and history markup |
-| `css/style.css` | Base page and canvas styles |
-| `js/logic.js` | Three.js setup, game rules, AI, input, history, animations, and responsive camera |
+| `index.html` | Game controls, menus, status, welcome screen, Rules page, result dialog, and history markup |
+| `css/style.css` | Base page, canvas, welcome, responsive Rules page, and game-interface styles |
+| `js/logic.js` | Three.js setup, game rules, AI, input, history, animations, Rules-page navigation, and responsive camera |
 | `js/board.js` | Board geometry, theme palettes, perimeter scenery, and theme-specific delivery characters |
 | `js/tokens.js` | 3D token model builders, token selection, and distinct-token validation |
 | `js/rendering/quality.js` | Device-aware rendering profiles and quality selection |
