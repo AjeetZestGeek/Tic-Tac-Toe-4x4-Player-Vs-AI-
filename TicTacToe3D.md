@@ -2,7 +2,7 @@
 
 ## Overview
 
-Tic Tac Toe 3D is a browser-based, configurable Tic Tac Toe game rendered with Three.js. It supports human-vs-AI and local two-player games, multiple board sizes and win lengths, selectable 3D tokens and board themes, board navigation controls, animated token styles, theme-specific move deliveries, and a locally saved game history.
+Tic Tac Toe 3D is a browser-based, configurable Tic Tac Toe game rendered with Three.js. A Welcome Screen is the central place to configure a match before starting it. The game supports human-vs-AI and local two-player games, multiple board sizes and win lengths, selectable 3D tokens and board themes, animated token styles, theme-specific move deliveries, and a locally saved game history.
 
 ## Getting started
 
@@ -14,28 +14,32 @@ For an XAMPP setup:
 2. Start Apache from the XAMPP Control Panel.
 3. Open `http://localhost/Tic-Tac-Toe-4x4-Player-Vs-AI--main/index.html` in a WebGL-capable browser.
 
+The game opens at the Welcome Screen and does not automatically start a saved match. Review or change the saved configuration, then select **Start Game**. **Exit** reloads the same page and returns to the Welcome Screen.
+
 No package installation or build step is required.
 
 ## Playing the game
 
 ### Welcome and player setup
 
-The welcome screen appears when the game opens and whenever **New Game** is selected. It previews the chosen tokens, explains the current win condition, and lets players configure the game mode, board size, win length, and player names before starting. The available win lengths update to match the board size. Names are trimmed, limited to 24 characters, saved locally, and used in turn prompts, results, and move history. A blank name falls back to its default.
+The Welcome Screen appears when the game opens and after **Exit**. It previews the chosen tokens, explains the current win condition, and lets players choose the game mode, AI difficulty, board size, win length, player names, board theme, token models, animation, and graphics quality. The available win lengths update to match the board size. Names are trimmed, limited to 24 characters, saved locally, and used in turn prompts, results, and move history. A blank name falls back to its default. AI difficulty is shown only for AI modes; name fields match the selected mode. Appearance and graphics options are grouped in a collapsible section.
 
-Select **Rules** on the welcome screen to open the game guide without starting a match. Close it with the **×** button or Escape to return to the welcome screen.
+Select **Start Game** to validate and apply the configuration without reloading. Select **Rules** on the Welcome Screen to open the guide without starting a match. Close it with the **×** button or Escape to return to the Welcome Screen.
 
 ### Navigation
 
-The top navigation has the persistent game controls:
+The top navigation has these persistent game controls:
 
-- **Game Settings** opens a vertically stacked menu for Mode, AI Level, Board Size, and Tokens to Win.
+- **Game Settings** opens a vertically stacked menu for Mode, AI Level, Board Size, Tokens to Win, and player names.
 - **THEME** opens a vertically stacked menu for Board, Token 1, Token 2, Animation, and Rendering Quality.
-- **New Game** opens the welcome screen for a fresh match with configurable players and names.
-- **Restart** starts a fresh game using the current settings.
+- **Restart** starts a fresh match using the latest selected configuration.
+- **Exit** reloads the current URL and returns to the Welcome Screen. It does not clear game history or other local preferences.
 
 The **Rules** button stays at the bottom-left of the game interface on desktop, tablet, and mobile. It opens the same Rules page as the welcome-screen button. The Rules page is an overlay: closing it with **×**, clicking outside its card, or pressing Escape returns to the screen that was underneath (welcome, active game, or completed game) without resetting the board, changing the turn, or clearing history.
 
-Only one dropdown is open at a time. Click the active menu button again, click outside the dropdown, or press Escape to close it. Game-setting changes and restarts reset the current match without reloading the page. Theme and animation changes can be applied during a game.
+Only one dropdown is open at a time. Click the active menu button again, click outside the dropdown, or press Escape to close it. Every configuration change made in the navigation is pending until **Restart**. The active match continues using its original mode, board, winning length, player names, theme, tokens, animation, and graphics quality. A notice explains that a restart is required; changing several settings keeps the latest selections. The Welcome Screen’s **Start Game** applies its selected configuration directly because no match is active.
+
+The compact **Connect N Tokens to Win** indicator under the navigation always shows the active match’s winning length, never a pending value.
 
 On a win, the result popup names the winner and token and identifies the horizontal, vertical, or diagonal direction. The exact winning cells are traced on the board and stay highlighted when the popup is closed. Closing the popup does not reset a finished match.
 
@@ -53,7 +57,7 @@ The required tokens must be in one uninterrupted line in any of these directions
 - **Vertical:** the same column.
 - **Diagonal:** either diagonal direction.
 
-The Rules page shows illustrated examples. Their winning line and token count update to the current setup when the page opens.
+The Rules popup generates its instruction and horizontal, vertical, and both diagonal examples from the active match’s winning length. It also shows the active mode, board size, winning requirement, player names, AI level when relevant, selected token models, board theme, animation, and graphics quality. If navigation settings have changed since the match started, the popup labels them as pending and continues to show the active match values.
 
 ### Board Size
 
@@ -79,11 +83,11 @@ The game is a draw when every board cell is filled and neither player has comple
 
 ### AI Difficulty
 
-AI difficulty is selectable from **Level 0** through **Level 6** in Game Settings. Higher levels search further ahead using the game's move evaluation. Difficulty can affect the AI's choices; the AI is not guaranteed to be unbeatable.
+AI difficulty is selectable from **Level 0** through **Level 6** on the Welcome Screen and in Game Settings. Higher levels search further ahead using the game's move evaluation. Difficulty can affect the AI's choices; the AI is not guaranteed to be unbeatable.
 
 ### Restart and Game Settings
 
-Use **Restart** to begin the current configuration again. **Game Settings** lets you change the mode, AI level, board size, and Tokens to Win. **THEME** lets you select a board theme, token models, and token animation. Restarting or changing game settings starts a new match.
+Use **Restart** to start a fresh match from the latest selected configuration. **Game Settings** lets you change the mode, AI level, board size, Tokens to Win, and player names. **THEME** lets you select a board theme, token models, token animation, and graphics quality. These in-game selections remain pending until Restart. **Exit** reloads the current page and returns to Welcome without deleting history or clearing preferences.
 
 ### Game History
 
@@ -91,12 +95,19 @@ Completed games are saved locally in the browser. History summaries include the 
 
 ### Game settings
 
+The Welcome Screen provides all match options before play starts. During a match, the navigation menus provide the same options as pending selections; they do not alter the active game. Select **Restart** to apply the latest pending values and start a fresh match.
+
 | Setting | Options |
 |---|---|
 | Mode | Player vs AI, AI vs Player, Player vs Player |
-| AI Level | Level 0 through Level 6 |
+| AI Level | Level 0 through Level 6 (shown for AI modes) |
 | Board Size | 3 × 3 through 7 × 7 |
 | Tokens to Win | Any available consecutive run from 3 up to the selected board size |
+| Player names | Mode-appropriate Player 1, Player 2, and optional AI names |
+| Board theme | All 15 available themes |
+| Token models | Any two different models from the available token set |
+| Token animation | Off, Horizontal, Vertical, Diagonal, Zoom In/Out, Face Up/Down, Rotate H/V/D, Random |
+| Graphics quality | Auto, Low, Medium, High |
 
 In Player vs AI, the human plays first. In AI vs Player, the AI starts. Player vs Player alternates between Player 1 and Player 2. A game ends when a player completes the selected line length horizontally, vertically, or diagonally, or when the board is full with no winner.
 
@@ -209,9 +220,9 @@ Use **Check all moves** to reveal the move-by-move record for an individual game
 
 ## Responsive layout and accessibility
 
-The game uses responsive navigation and canvas sizing for desktop, laptop, tablet, and mobile viewports. The board canvas is positioned below the navigation area. The Rules button remains reachable at the bottom of the game interface, and the Rules page reflows into a scrollable single-column layout on narrow screens.
+The game uses responsive navigation and canvas sizing for desktop, laptop, tablet, and mobile viewports. The Welcome Screen groups board, token, animation, and graphics controls in a collapsible section and reflows its form for narrow screens. The compact winning-condition indicator stays below the navigation, and the Rules button remains reachable at the bottom of the game interface. The Rules page reflows into a scrollable single-column layout on narrow screens.
 
-Controls use labels and accessible names; dropdowns expose expanded state, game status uses live regions, and the game result is presented as a dialog. The Rules page is a modal dialog: opening it moves keyboard focus to its close button, Tab and Shift+Tab stay within the page, and Escape closes it and restores focus to the button that opened it. Closing the Rules page preserves the underlying welcome, active, or completed-game state.
+Controls use labels and accessible names; dropdowns expose expanded state, game status and pending-setting notices use live regions, and the game result is presented as a dialog. The Rules page is a modal dialog: opening it moves keyboard focus to its close button, Tab and Shift+Tab stay within the page, and Escape closes it and restores focus to the button that opened it. Closing the Rules page preserves the underlying welcome, active, or completed-game state.
 
 The 3D view requires browser WebGL support. Performance may vary with device GPU, viewport size, and selected board theme.
 
@@ -232,18 +243,20 @@ The game uses `localStorage` for:
 | `playerOneName`, `playerTwoName`, `aiName` | Saved player and AI display names |
 | `gameHistory` | Completed game summaries and move records |
 
+Pending in-game edits are held in memory and do not replace saved preferences until **Restart** applies them. There is no separate pending-settings storage key. **Exit** reloads the same URL, so pending edits are discarded and the last applied/saved configuration is shown on the Welcome Screen; game history and unrelated browser storage are retained.
+
 Data is local to the browser profile and is not synchronized to a server. Clearing browser site data removes these settings and history.
 
 ## Project structure
 
 | File | Responsibility |
 |---|---|
-| `index.html` | Game controls, menus, status, welcome screen, Rules page, result dialog, and history markup |
-| `css/style.css` | Base page, canvas, welcome, responsive Rules page, and game-interface styles |
-| `js/logic.js` | Three.js setup, game rules, AI, input, history, animations, Rules-page navigation, and responsive camera |
-| `js/board.js` | Board geometry, theme palettes, perimeter scenery, and theme-specific delivery characters |
-| `js/tokens.js` | 3D token model builders, token selection, and distinct-token validation |
-| `js/rendering/quality.js` | Device-aware rendering profiles and quality selection |
+| `index.html` | Game controls, pending settings menus, status indicators, Welcome Screen configuration, Rules page, result dialog, and history markup |
+| `css/style.css` | Base page, canvas, responsive Welcome Screen and Rules page, pending notices, and game-interface styles |
+| `js/logic.js` | Three.js setup, active/pending configuration, game rules, AI, input, history, animations, Rules-page navigation, and responsive camera |
+| `js/board.js` | Board geometry, explicit board-theme application, theme palettes, perimeter scenery, and theme-specific delivery characters |
+| `js/tokens.js` | 3D token model builders and explicit distinct-token configuration application |
+| `js/rendering/quality.js` | Device-aware rendering profiles and explicit quality application |
 | `js/rendering/geometry.js` | Beveled tile and layered support geometry |
 | `js/rendering/materials.js` | Procedural PBR textures and theme material presets |
 | `js/rendering/reflections.js` | Generated static environment map and reflection fallback |

@@ -1,8 +1,8 @@
 import * as THREE from './three.module.js';
 		import { OrbitControls } from './OrbitControls.js';
-		import { createBoard } from './board.js';
-		import { createTokenSystem } from './tokens.js';
-		import { createQualityController, getQualityProfile } from './rendering/quality.js';
+		import { createBoard } from './board.js?v=6';
+		import { createTokenSystem } from './tokens.js?v=6';
+		import { createQualityController, getQualityProfile } from './rendering/quality.js?v=6';
 		import { createStaticEnvironment } from './rendering/reflections.js';
 		import { createBloomRenderer } from './rendering/postprocessing.js';
 
@@ -402,7 +402,8 @@ import * as THREE from './three.module.js';
 			if (winningLine) {
 				const color = winningLine.player === p1 ? 0x55ff9a : 0x69cfff;
 				const tokenSelect = document.querySelector(winningLine.player === p1 ? "#token1-select" : "#token2-select");
-				const tokenName = tokenSelect.options[tokenSelect.selectedIndex]?.textContent || "token";
+				const activeToken = winningLine.player === p1 ? activeSettings?.token1 : activeSettings?.token2;
+				const tokenName = [...tokenSelect.options].find(option => option.value === activeToken)?.textContent || "token";
 				boardSystem.showWinningLine(winningLine.cells, color);
 				document.querySelector("#result-details").textContent =
 					`Congratulations, ${playerNameFor(winningLine.player)}! Your ${tokenName} completed a ${winningLine.direction.toLowerCase()} line of ${winLength} tokens.`;
@@ -694,7 +695,6 @@ import * as THREE from './three.module.js';
 				object.position.y = object.userData.surfaceY + object.userData.tokenHalfHeight;
 			});
 		}
-		motionToggle.addEventListener("change", () => setTokenAnimation(motionToggle.value));
 		objects.forEach(object => {
 			object.userData.baseX = object.position.x;
 			object.userData.baseZ = object.position.z;
@@ -806,7 +806,6 @@ import * as THREE from './three.module.js';
 		let cameraWasAdjusted = false;
 		orbit.addEventListener('start', () => { cameraWasAdjusted = true; });
 		window.addEventListener('resize', () => applyResponsiveCamera(!cameraWasAdjusted));
-		boardModelSelect.addEventListener('change', () => applyResponsiveCamera());
 		if (window.ResizeObserver) {
 			new ResizeObserver(() => applyResponsiveCamera()).observe(document.querySelector('.control-panel'));
 		}
@@ -861,10 +860,20 @@ import * as THREE from './three.module.js';
 		const welcomeWinLength = document.querySelector("#welcome-win-length");
 		const welcomePlayerFields = document.querySelector("#welcome-player-fields");
 		const welcomeForm = document.querySelector("#welcome-form");
+		const welcomeError = document.querySelector("#welcome-error");
 		const welcomeRule = document.querySelector("#welcome-rule");
+		const welcomeLevel = document.querySelector("#welcome-level");
+		const welcomeLevelField = document.querySelector("#welcome-level-field");
+		const welcomeBoardModel = document.querySelector("#welcome-board-model");
+		const welcomeTokenOne = document.querySelector("#welcome-token-one-select");
+		const welcomeTokenTwo = document.querySelector("#welcome-token-two-select");
+		const welcomeAnimation = document.querySelector("#welcome-animation");
+		const welcomeQuality = document.querySelector("#welcome-quality");
 		const rulesPage = document.querySelector("#rules-page");
 		const closeRulesButton = document.querySelector("#close-rules-button");
 		const welcomeNames = { playerOneName, playerTwoName, aiName };
+		let activeSettings = null;
+		let pendingSettings = null;
 		let gameGeneration = 0;
 		let rulesOpener = null;
 
@@ -881,6 +890,114 @@ import * as THREE from './three.module.js';
 			return Number(select.value);
 		}
 
+		function cleanPlayerName(value, fallback) {
+			return String(value || "").trim().slice(0, 24) || fallback;
+		}
+
+		function readWelcomeSettings() {
+			captureWelcomeNames();
+			return {
+				mode: welcomeMode.value,
+				level: Number(welcomeLevel.value),
+				boardSize: Number(welcomeBoardSize.value),
+				winLength: Number(welcomeWinLength.value),
+				playerOneName: cleanPlayerName(welcomeNames.playerOneName, "Player 1"),
+				playerTwoName: cleanPlayerName(welcomeNames.playerTwoName, "Player 2"),
+				aiName: cleanPlayerName(welcomeNames.aiName, "AI"),
+				boardModel: welcomeBoardModel.value,
+				token1: welcomeTokenOne.value,
+				token2: welcomeTokenTwo.value,
+				animation: welcomeAnimation.value,
+				quality: welcomeQuality.value
+			};
+		}
+
+		function readNavigationSettings() {
+			return {
+				mode: document.querySelector("#game-mode").value,
+				level: Number(document.querySelector("#TicTacToe4level").value),
+				boardSize: Number(document.querySelector("#board-size-select").value),
+				winLength: Number(winLengthSelect.value),
+				playerOneName: cleanPlayerName(document.querySelector("#settings-player-one-name").value, "Player 1"),
+				playerTwoName: cleanPlayerName(document.querySelector("#settings-player-two-name").value, "Player 2"),
+				aiName: cleanPlayerName(document.querySelector("#settings-ai-name").value, "AI"),
+				boardModel: boardModelSelect.value,
+				token1: document.querySelector("#token1-select").value,
+				token2: document.querySelector("#token2-select").value,
+				animation: motionToggle.value,
+				quality: qualitySelect.value
+			};
+		}
+
+		function settingsEqual(first, second) {
+			return Boolean(first && second) && [
+				"mode", "level", "boardSize", "winLength", "playerOneName", "playerTwoName",
+				"aiName", "boardModel", "token1", "token2", "animation", "quality"
+			].every(key => first[key] === second[key]);
+		}
+
+		function updateSettingsModeFields(mode, isWelcome = false) {
+			const p1Field = isWelcome
+				? welcomePlayerFields.querySelector('input[name="playerOneName"]')?.closest(".welcome-player-field")
+				: document.querySelector("#settings-player-one-field");
+			const p2Field = isWelcome
+				? welcomePlayerFields.querySelector('input[name="playerTwoName"]')?.closest(".welcome-player-field")
+				: document.querySelector("#settings-player-two-field");
+			const aiField = isWelcome
+				? welcomePlayerFields.querySelector('input[name="aiName"]')?.closest(".welcome-player-field")
+				: document.querySelector("#settings-ai-name-field");
+			const levelField = isWelcome ? welcomeLevelField : document.querySelector("#settings-ai-level-field");
+			if (p1Field) p1Field.hidden = mode === "ai-player";
+			if (p2Field) p2Field.hidden = mode === "player-ai";
+			if (aiField) aiField.hidden = mode === "player-player";
+			if (levelField) levelField.hidden = mode === "player-player";
+		}
+
+		function updateActiveRules(config) {
+			if (!config) return;
+			const tokenLabel = (selector, value) =>
+				[...document.querySelector(selector).options].find(option => option.value === value)?.textContent || value;
+			document.querySelector("#rules-active-mode").textContent = modeLabel(config.mode);
+			document.querySelector("#rules-active-board").textContent = `${config.boardSize} × ${config.boardSize}`;
+			document.querySelector("#rules-active-win").textContent = `${config.winLength} Consecutive Tokens`;
+			document.querySelector("#rules-active-players").textContent = config.mode === "player-player"
+				? `${config.playerOneName} and ${config.playerTwoName}`
+				: config.mode === "ai-player"
+					? `${config.aiName} (AI) and ${config.playerTwoName}`
+					: `${config.playerOneName} and ${config.aiName} (AI)`;
+			document.querySelector("#rules-active-level").textContent = config.mode === "player-player"
+				? "Not applicable"
+				: `Level ${config.level}`;
+			document.querySelector("#rules-active-tokens").textContent =
+				`${tokenLabel("#token1-select", config.token1)} vs ${tokenLabel("#token2-select", config.token2)}`;
+			document.querySelector("#rules-active-theme").textContent =
+				tokenLabel("#board-model-select", config.boardModel);
+			document.querySelector("#rules-active-animation").textContent =
+				tokenLabel("#motion-toggle", config.animation);
+			document.querySelector("#rules-active-quality").textContent =
+				tokenLabel("#quality-select", config.quality);
+			document.querySelector("#rules-mode-instruction").textContent = config.mode === "player-player"
+				? `${config.playerOneName} and ${config.playerTwoName} take turns on this device.`
+				: config.mode === "ai-player"
+					? `${config.aiName} (AI) makes the first move, then ${config.playerTwoName} plays.`
+					: `${config.playerOneName} plays against the computer.`;
+			document.querySelector("#rules-pending-notice").hidden =
+				!gameHasStarted || settingsEqual(config, pendingSettings || readNavigationSettings());
+		}
+
+		function updatePendingSettings() {
+			pendingSettings = readNavigationSettings();
+			const hasPending = gameHasStarted && !settingsEqual(activeSettings, pendingSettings);
+			document.querySelector("#settings-pending").hidden = !hasPending;
+			document.querySelector("#restart-button").classList.toggle("restart-pending", hasPending);
+			if (!rulesPage.hidden) updateRulesExamples();
+		}
+
+		function updateWinningCondition() {
+			document.querySelector("#winning-condition").textContent =
+				`Connect ${winLength} ${winLength === 1 ? "Token" : "Tokens"} to Win`;
+		}
+
 		function updateWelcomeRule() {
 			const amount = Number(welcomeWinLength.value);
 			welcomeRule.textContent =
@@ -893,18 +1010,20 @@ import * as THREE from './three.module.js';
 			const middle = Math.floor(safeSize / 2);
 			const winningCells = new Set();
 			if (direction === "horizontal") {
-				for (let column = 0; column < safeSize; column++) winningCells.add(`${middle},${column}`);
+				for (let column = 0; column < size; column++) winningCells.add(`${middle},${column}`);
 			} else if (direction === "vertical") {
-				for (let row = 0; row < safeSize; row++) winningCells.add(`${row},${middle}`);
+				for (let row = 0; row < size; row++) winningCells.add(`${row},${middle}`);
 			} else if (direction === "diagonal") {
-				for (let index = 0; index < safeSize; index++) winningCells.add(`${index},${index}`);
+				for (let index = 0; index < size; index++) winningCells.add(`${index},${index}`);
+			} else if (direction === "anti-diagonal") {
+				for (let index = 0; index < size; index++) winningCells.add(`${index},${size - index - 1}`);
 			}
 			container.replaceChildren();
-			container.style.setProperty("--example-size", String(safeSize));
+			container.style.setProperty("--example-size", String(size));
 			container.style.gridTemplateColumns = `repeat(${safeSize}, 26px)`;
 			container.setAttribute(
 				"aria-label",
-				`${safeSize} by ${safeSize} example board${direction ? ` showing ${safeSize} consecutive tokens ${direction}` : " showing a draw"}`
+				`${safeSize} by ${safeSize} example board${direction ? ` showing ${size} consecutive tokens ${direction}` : " showing a draw"}`
 			);
 			for (let row = 0; row < safeSize; row++) {
 				for (let column = 0; column < safeSize; column++) {
@@ -915,7 +1034,7 @@ import * as THREE from './three.module.js';
 						cell.textContent = symbols;
 						cell.classList.add("is-winning");
 						if (cell.textContent === "O") cell.classList.add("is-o");
-					} else if (direction && row === 0 && column === 0) {
+					} else if (direction && row === 0 && column === 0 && !(direction === "anti-diagonal" && column === size - 1)) {
 						cell.textContent = symbols === "O" ? "X" : "O";
 						if (cell.textContent === "O") cell.classList.add("is-o");
 					} else if (!direction) {
@@ -930,20 +1049,23 @@ import * as THREE from './three.module.js';
 		}
 
 		function updateRulesExamples() {
-			const target = welcomeScreen.hidden ? winLength : Number(welcomeWinLength.value);
-			const size = welcomeScreen.hidden ? boardSize : Number(welcomeBoardSize.value);
-			const lineSize = Math.max(3, Math.min(size, target));
-			document.querySelector("#rules-win-count").textContent = String(target);
+			const config = gameHasStarted && activeSettings ? activeSettings : readWelcomeSettings();
+			const target = config.winLength;
+			const size = config.boardSize;
+			document.querySelector("#rules-dynamic-instruction").textContent =
+				`Connect ${target} consecutive tokens horizontally, vertically, or diagonally to win:`;
 			[
 				["horizontal-example", "horizontal-caption", "horizontal", "X"],
 				["vertical-example", "vertical-caption", "vertical", "O"],
-				["diagonal-example", "diagonal-caption", "diagonal", "X"]
+				["diagonal-example", "diagonal-caption", "diagonal", "X"],
+				["anti-diagonal-example", "anti-diagonal-caption", "anti-diagonal", "O"]
 			].forEach(([boardId, captionId, direction, token]) => {
-				renderRuleExample(boardId, lineSize, direction, token);
+				renderRuleExample(boardId, target, direction, token);
 				document.querySelector(`#${captionId}`).textContent =
-					`${target} ${token} tokens in a continuous ${direction} line`;
+					`${target} ${token} tokens in a continuous ${direction === "anti-diagonal" ? "opposite diagonal" : direction} line`;
 			});
 			renderRuleExample("draw-example", 3, null, null);
+			updateActiveRules(config);
 		}
 
 		function openRules(event) {
@@ -1003,8 +1125,8 @@ import * as THREE from './three.module.js';
 		}
 
 		function updateWelcomeTokenPreview() {
-			const tokenOne = document.querySelector("#token1-select");
-			const tokenTwo = document.querySelector("#token2-select");
+			const tokenOne = welcomeTokenOne;
+			const tokenTwo = welcomeTokenTwo;
 			const glyphs = {
 				alien: "👽", robot: "🤖", rocket: "🚀", ufo: "🛸", crystal: "💎",
 				dinosaur: "🦖", donut: "🍩", pumpkin: "🎃", fish: "🐟", crown: "👑", ghost: "👻"
@@ -1026,7 +1148,14 @@ import * as THREE from './three.module.js';
 				localStorage.setItem("playerOneName", playerOneName);
 				localStorage.setItem("playerTwoName", playerTwoName);
 				localStorage.setItem("aiName", aiName);
-			} catch (error) {}
+				localStorage.setItem("boardModel", boardModelSelect.value);
+				localStorage.setItem("token1", tokenSystem.token1Type);
+				localStorage.setItem("token2", tokenSystem.token2Type);
+				localStorage.setItem("tokenAnimations", tokenAnimation);
+				localStorage.setItem("renderQuality", qualitySelect.value);
+			} catch (error) {
+				console.error("Could not save game settings.", error);
+			}
 		}
 
 		function resetMatch() {
@@ -1057,65 +1186,154 @@ import * as THREE from './three.module.js';
 			playerTurn.innerText = gameMode === "ai-player"
 				? `${aiName} Starts`
 				: `${playerNameFor(turn)} Turn`;
+			updateWinningCondition();
 			applyResponsiveCamera(true);
 		}
 
-		function startConfiguredGame(mode, size, targetLength, names) {
-			if (!["player-ai", "ai-player", "player-player"].includes(mode)) return;
-			const nextSize = Number(size);
-			const nextWinLength = Number(targetLength);
+		function startConfiguredGame(config) {
+			const nextSize = Number(config.boardSize);
+			const nextWinLength = Number(config.winLength);
+			const nextLevel = Number(config.level);
+			const validBoardModel = [...boardModelSelect.options].some(option => option.value === config.boardModel);
+			const validTokens = [...document.querySelector("#token1-select").options].some(option => option.value === config.token1)
+				&& [...document.querySelector("#token2-select").options].some(option => option.value === config.token2);
+			const validQuality = ["auto", "low", "medium", "high"].includes(config.quality);
 			if (!Number.isInteger(nextSize) || nextSize < 3 || nextSize > 7
-				|| !Number.isInteger(nextWinLength) || nextWinLength < 3 || nextWinLength > nextSize) {
+				|| !Number.isInteger(nextWinLength) || nextWinLength < 3 || nextWinLength > nextSize
+				|| !Number.isInteger(nextLevel) || nextLevel < 0 || nextLevel > 6
+				|| !["player-ai", "ai-player", "player-player"].includes(config.mode)
+				|| !validBoardModel || !validTokens || !validQuality || !animationModes.has(config.animation)
+				|| config.token1 === config.token2) {
+				welcomeError.textContent = "Some game settings are invalid. Review your selections and try again.";
+				welcomeError.hidden = false;
+				if (!gameHasStarted) welcomeError.focus();
 				return;
 			}
-			const cleanName = (value, fallback) => String(value || "").trim().slice(0, 24) || fallback;
-			gameMode = mode;
+			welcomeError.hidden = true;
+			gameMode = config.mode;
+			level = nextLevel;
 			boardSize = nextSize;
 			winLength = nextWinLength;
-			playerOneName = cleanName(names.playerOneName, "Player 1");
-			playerTwoName = cleanName(names.playerTwoName, "Player 2");
-			aiName = cleanName(names.aiName, "AI");
+			playerOneName = cleanPlayerName(config.playerOneName, "Player 1");
+			playerTwoName = cleanPlayerName(config.playerTwoName, "Player 2");
+			aiName = cleanPlayerName(config.aiName, "AI");
 			document.querySelector("#game-mode").value = gameMode;
+			document.querySelector("#TicTacToe4level").value = String(level);
 			document.querySelector("#board-size-select").value = String(boardSize);
 			buildWinLengthOptions(winLengthSelect, boardSize, winLength);
 			winLengthSelect.value = String(winLength);
+			document.querySelector("#settings-player-one-name").value = playerOneName;
+			document.querySelector("#settings-player-two-name").value = playerTwoName;
+			document.querySelector("#settings-ai-name").value = aiName;
+			boardModelSelect.value = config.boardModel;
+			document.querySelector("#token1-select").value = config.token1;
+			document.querySelector("#token2-select").value = config.token2;
+			motionToggle.value = config.animation;
+			qualitySelect.value = config.quality;
+
 			welcomeMode.value = gameMode;
+			welcomeLevel.value = String(level);
 			welcomeBoardSize.value = String(boardSize);
 			buildWinLengthOptions(welcomeWinLength, boardSize, winLength);
-			welcomePlayerFields.querySelectorAll("input").forEach(input => {
-				if (input.name in welcomeNames) welcomeNames[input.name] = input.value;
-			});
+			welcomeBoardModel.value = config.boardModel;
+			welcomeTokenOne.value = config.token1;
+			welcomeTokenTwo.value = config.token2;
+			welcomeAnimation.value = config.animation;
+			welcomeQuality.value = config.quality;
 			welcomeNames.playerOneName = playerOneName;
 			welcomeNames.playerTwoName = playerTwoName;
 			welcomeNames.aiName = aiName;
-			resetMatch();
+			renderWelcomePlayerFields();
+			updateSettingsModeFields(gameMode);
+			updateSettingsModeFields(gameMode, true);
+			tokenSystem.applySelections(config.token1, config.token2);
+			qualityController.apply(config.quality);
+			boardSystem.setBoardModel(config.boardModel);
+			setTokenAnimation(config.animation);
 			persistGameSettings();
+			activeSettings = {
+				mode: gameMode,
+				level,
+				boardSize,
+				winLength,
+				playerOneName,
+				playerTwoName,
+				aiName,
+				boardModel: config.boardModel,
+				token1: tokenSystem.token1Type,
+				token2: tokenSystem.token2Type,
+				animation: tokenAnimation,
+				quality: qualitySelect.value
+			};
+			pendingSettings = { ...activeSettings };
+			resetMatch();
 			gameHasStarted = true;
 			welcomeScreen.hidden = true;
+			document.querySelector("#settings-pending").hidden = true;
+			document.querySelector("#rules-pending-notice").hidden = true;
+			updateWinningCondition();
 			if (gameMode === "ai-player") makeAIMove();
 		}
 
-		welcomeMode.value = gameMode;
-		welcomeBoardSize.value = String(boardSize);
-		buildWinLengthOptions(welcomeWinLength, boardSize, winLength);
 		welcomeNames.playerOneName = playerOneName;
 		welcomeNames.playerTwoName = playerTwoName;
 		welcomeNames.aiName = aiName;
+		welcomeMode.value = gameMode;
+		welcomeLevel.value = String(level);
+		welcomeBoardSize.value = String(boardSize);
+		buildWinLengthOptions(welcomeWinLength, boardSize, winLength);
+		welcomeWinLength.value = String(winLength);
+		welcomeBoardModel.value = boardModelSelect.value;
+		welcomeTokenOne.value = tokenSystem.token1Type;
+		welcomeTokenTwo.value = tokenSystem.token2Type;
+		welcomeAnimation.value = tokenAnimation;
+		welcomeQuality.value = qualitySelect.value;
+		document.querySelector("#settings-player-one-name").value = playerOneName;
+		document.querySelector("#settings-player-two-name").value = playerTwoName;
+		document.querySelector("#settings-ai-name").value = aiName;
 		renderWelcomePlayerFields();
+		updateSettingsModeFields(gameMode);
+		updateSettingsModeFields(gameMode, true);
 		updateWelcomeRule();
 		updateWelcomeTokenPreview();
-		welcomeMode.addEventListener("change", renderWelcomePlayerFields);
+		[
+			[document.querySelector("#token1-select"), document.querySelector("#token2-select")],
+			[welcomeTokenOne, welcomeTokenTwo]
+		].forEach(([first, second]) => {
+			const refreshPair = changed => {
+				if (first.value === second.value) {
+					const other = changed === first ? second : first;
+					other.value = [...other.options].find(option => option.value !== changed.value)?.value || other.value;
+				}
+				for (const option of first.options) option.disabled = option.value === second.value;
+				for (const option of second.options) option.disabled = option.value === first.value;
+			};
+			first.addEventListener("change", () => refreshPair(first));
+			second.addEventListener("change", () => refreshPair(second));
+			refreshPair(first);
+		});
+		welcomeMode.addEventListener("change", () => {
+			renderWelcomePlayerFields();
+			updateSettingsModeFields(welcomeMode.value, true);
+			updateWelcomeRule();
+		});
 		welcomeBoardSize.addEventListener("change", () => {
 			buildWinLengthOptions(welcomeWinLength, Number(welcomeBoardSize.value), welcomeWinLength.value);
 			updateWelcomeRule();
 			if (!rulesPage.hidden) updateRulesExamples();
 		});
+		[welcomeLevel, welcomeBoardModel, welcomeAnimation, welcomeQuality, welcomeTokenOne, welcomeTokenTwo]
+			.forEach(select => select.addEventListener("change", () => {
+				if (select === welcomeTokenOne || select === welcomeTokenTwo) updateWelcomeTokenPreview();
+				if (!rulesPage.hidden) updateRulesExamples();
+			}));
 		welcomeWinLength.addEventListener("change", () => {
 			updateWelcomeRule();
 			if (!rulesPage.hidden) updateRulesExamples();
 		});
 		document.querySelector("#welcome-rules-button").addEventListener("click", openRules);
 		document.querySelector("#game-rules-button").addEventListener("click", openRules);
+		document.querySelector("#exit-button").addEventListener("click", () => window.location.reload());
 		closeRulesButton.addEventListener("click", closeRules);
 		rulesPage.addEventListener("click", event => {
 			if (event.target === rulesPage) closeRules();
@@ -1142,47 +1360,38 @@ import * as THREE from './three.module.js';
 				first.focus();
 			}
 		});
-		document.querySelector("#token1-select").addEventListener("change", updateWelcomeTokenPreview);
-		document.querySelector("#token2-select").addEventListener("change", updateWelcomeTokenPreview);
+		const navMode = document.querySelector("#game-mode");
+		const navBoardSize = document.querySelector("#board-size-select");
+		navMode.addEventListener("change", () => {
+			updateSettingsModeFields(navMode.value);
+			updatePendingSettings();
+		});
+		document.querySelector("#TicTacToe4level").addEventListener("change", updatePendingSettings);
+		navBoardSize.addEventListener("change", () => {
+			const selectedWinLength = buildWinLengthOptions(winLengthSelect, Number(navBoardSize.value), winLengthSelect.value);
+			winLengthSelect.value = String(selectedWinLength);
+			updatePendingSettings();
+		});
+		winLengthSelect.addEventListener("change", updatePendingSettings);
+		document.querySelector("#settings-player-one-name").addEventListener("input", updatePendingSettings);
+		document.querySelector("#settings-player-two-name").addEventListener("input", updatePendingSettings);
+		document.querySelector("#settings-ai-name").addEventListener("input", updatePendingSettings);
+		[
+			boardModelSelect,
+			document.querySelector("#token1-select"),
+			document.querySelector("#token2-select"),
+			motionToggle,
+			qualitySelect
+		].forEach(select => select.addEventListener("change", updatePendingSettings));
 		welcomeForm.addEventListener("submit", event => {
 			event.preventDefault();
-			captureWelcomeNames();
-			startConfiguredGame(welcomeMode.value, welcomeBoardSize.value, welcomeWinLength.value, welcomeNames);
-		});
-		document.querySelector("#new-game-button").addEventListener("click", () => {
-			gameHasStarted = false;
-			gameGeneration++;
-			aiThinking = false;
-			moveAnimating = false;
-			welcomeMode.value = gameMode;
-			welcomeBoardSize.value = String(boardSize);
-			buildWinLengthOptions(welcomeWinLength, boardSize, winLength);
-			welcomeNames.playerOneName = playerOneName;
-			welcomeNames.playerTwoName = playerTwoName;
-			welcomeNames.aiName = aiName;
-			renderWelcomePlayerFields();
-			updateWelcomeRule();
-			welcomeScreen.hidden = false;
+			startConfiguredGame(readWelcomeSettings());
 		});
 		document.querySelector("#close-result-button").addEventListener("click", () => {
 			resultPanel.classList.remove("show");
 		});
 
 		function restartFun() {
-			level = readSavedNumber("level", level, 0, 6);
-			const levelValue = Number(document.querySelector("#TicTacToe4level").value);
-			const nextSize = Number(document.querySelector("#board-size-select").value);
-			const nextMode = document.querySelector("#game-mode").value;
-			const nextLength = Number(winLengthSelect.value);
-			if (Number.isInteger(levelValue) && levelValue >= 0 && levelValue <= 6) level = levelValue;
-			const nextWinLength = Number.isInteger(nextLength) && nextLength >= 3 && nextLength <= nextSize
-				? nextLength
-				: Math.min(nextSize, Math.max(3, winLength));
-			if (nextSize !== boardSize) buildWinLengthOptions(winLengthSelect, nextSize, nextWinLength);
-			startConfiguredGame(nextMode, nextSize, Number(winLengthSelect.value), {
-				playerOneName,
-				playerTwoName,
-				aiName
-			});
+			startConfiguredGame(readNavigationSettings());
 		}
 		window.restartFun = restartFun;

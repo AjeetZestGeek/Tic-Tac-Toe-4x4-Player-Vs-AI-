@@ -79,7 +79,6 @@ export function createQualityController(renderer, qualitySelect, scene, directio
 	})();
 	apply(savedQuality, false);
 	qualitySelect.value = savedQuality;
-	qualitySelect.addEventListener("change", () => apply(qualitySelect.value));
 
 	return {
 		get quality() { return quality; },

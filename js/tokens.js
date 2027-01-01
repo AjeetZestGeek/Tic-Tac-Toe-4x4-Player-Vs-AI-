@@ -27,28 +27,24 @@ export function createTokenSystem(THREE, token1Select, token2Select, environment
 	token1Select.value = token1Type;
 	token2Select.value = token2Type;
 
-	function updateTokenSelections(changedSelect) {
-		if (token1Select.value === token2Select.value) {
-			const otherSelect = changedSelect === token1Select ? token2Select : token1Select;
-			const replacement = Object.keys(TOKEN_OPTIONS).find(type => type !== changedSelect.value);
-			otherSelect.value = replacement;
-		}
-		token1Type = token1Select.value;
-		token2Type = token2Select.value;
+	function applySelections(nextToken1, nextToken2, persist = true) {
+		token1Type = TOKEN_OPTIONS[nextToken1] ? nextToken1 : "alien";
+		token2Type = TOKEN_OPTIONS[nextToken2] && nextToken2 !== token1Type
+			? nextToken2
+			: Object.keys(TOKEN_OPTIONS).find(type => type !== token1Type);
+		token1Select.value = token1Type;
+		token2Select.value = token2Type;
 		for (const option of token1Select.options) option.disabled = option.value === token2Type;
 		for (const option of token2Select.options) option.disabled = option.value === token1Type;
-		try {
-			localStorage.setItem("token1", token1Type);
-			localStorage.setItem("token2", token2Type);
-		} catch (error) {}
+		if (persist) {
+			try {
+				localStorage.setItem("token1", token1Type);
+				localStorage.setItem("token2", token2Type);
+			} catch (error) {}
+		}
 	}
 
-	window.updateTokenSelections = function (selectId) {
-		updateTokenSelections(selectId === "token1-select" ? token1Select : token2Select);
-	};
-	token1Select.addEventListener("change", () => updateTokenSelections(token1Select));
-	token2Select.addEventListener("change", () => updateTokenSelections(token2Select));
-	updateTokenSelections(token1Select);
+	applySelections(token1Type, token2Type, false);
 
 	const materialCache = new Map();
 	const textureMaps = new Map();
@@ -296,6 +292,7 @@ export function createTokenSystem(THREE, token1Select, token2Select, environment
 
 	return {
 		makeToken,
+		applySelections,
 		get token1Type() { return token1Type; },
 		get token2Type() { return token2Type; }
 	};

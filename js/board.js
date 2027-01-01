@@ -429,7 +429,6 @@ export function createBoard(THREE, scene, boardSize, boardModelSelect, profile, 
 		} catch (error) {}
 	}
 
-	boardModelSelect.addEventListener("change", () => setBoardModel(boardModelSelect.value));
 	setBoardModel(boardModel);
 	function setQuality(nextProfile) {
 		tileGeometry = createBeveledTileGeometry(THREE, 0.94, 0.07, scene.userData.renderQuality);

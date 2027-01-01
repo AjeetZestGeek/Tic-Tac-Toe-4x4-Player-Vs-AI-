@@ -180,14 +180,23 @@ canvas{
 .welcome-form{
 	align-self:center;
 	display:grid;
-	gap:14px;
+	grid-template-columns:repeat(2,minmax(0,1fr));
+	gap:12px;
 	padding:clamp(18px, 2.5vw, 28px);
 	border:1px solid rgb(255 255 255 / 10%);
 	border-radius:18px;
 	background:rgb(255 255 255 / 4%);
 }
-.welcome-form h2{margin-bottom:2px;font-size:20px}
+.welcome-form h2{grid-column:1/-1;margin-bottom:2px;font-size:20px}
+.welcome-error{grid-column:1/-1;padding:10px 12px;border:1px solid #e77777;border-radius:9px;background:rgb(105 25 25 / 25%);color:#ffc1c1;font-size:13px;line-height:1.4}
+.welcome-error[hidden]{display:none}
+.welcome-player-fields,
+.welcome-extra-settings,
+.welcome-form-actions{grid-column:1/-1}
 .welcome-field{display:grid;gap:7px}
+.welcome-field[hidden],
+.welcome-player-field[hidden],
+.control-group[hidden]{display:none}
 .welcome-field label,
 .welcome-player-field label{color:#c4ccda;font-size:12px;font-weight:700}
 .welcome-field select,
@@ -205,8 +214,14 @@ canvas{
 .welcome-player-field input:focus-visible,
 .start-game-button:focus-visible,
 .result-close:focus-visible{outline:2px solid #ffdc52;outline-offset:2px}
-.welcome-player-fields{display:grid;gap:12px}
+.welcome-player-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .welcome-player-field{display:grid;gap:7px}
+.welcome-extra-settings{border:1px solid rgb(255 255 255 / 12%);border-radius:11px;background:rgb(0 0 0 / 14%)}
+.welcome-extra-settings summary{padding:12px 14px;color:#ffe45c;font-size:13px;font-weight:800;cursor:pointer}
+.welcome-extra-settings summary:focus-visible{outline:2px solid #ffdc52;outline-offset:2px}
+.welcome-extra-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 13px 14px}
+.welcome-extra-fields .welcome-field:last-child{grid-column:1/-1}
+.welcome-extra-fields select{min-height:38px;font-size:12px}
 .welcome-form .start-game-button{
 	min-height:48px;
 	margin-top:4px;
@@ -361,6 +376,12 @@ canvas{
 .rules-example h3{font-size:14px}
 .rules-example p{font-size:12px;line-height:1.4}
 .rules-footer{padding:0 28px 24px;color:#8e9aac;font-size:13px;text-align:center}
+.rules-active-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 14px}
+.rules-active-details>div{min-width:0;padding:8px 10px;border:1px solid rgb(255 255 255 / 8%);border-radius:9px;background:rgb(0 0 0 / 16%)}
+.rules-active-details dt{margin-bottom:3px;color:#93a1b5;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.rules-active-details dd{overflow-wrap:anywhere;color:#f5f7fb;font-size:13px;line-height:1.4}
+.rules-pending-notice{margin-top:12px;padding:10px 12px;border:1px solid rgb(255 196 80 / 55%);border-radius:9px;background:rgb(91 58 5 / 35%);color:#ffe0a0!important;font-weight:700}
+.rules-pending-notice[hidden]{display:none}
 .game-result{position:relative}
 .game-result h2{padding:0 22px}
 #result-details{margin:-6px 0 16px;color:#d4d9e3;font:14px/1.5 Arial,Helvetica,sans-serif}
@@ -391,6 +412,8 @@ canvas{
 	.welcome-player-field{gap:5px}
 	.welcome-field select,
 	.welcome-player-field input{min-height:36px;font-size:13px}
+	.welcome-extra-fields{gap:9px}
+	.welcome-player-fields{gap:9px}
 	.welcome-form .start-game-button{min-height:42px}
 	.rules-action-button{min-height:42px}
 	.rules-page{padding:10px}
@@ -404,12 +427,19 @@ canvas{
 	.rules-card h2{font-size:16px}
 	.rules-card p,.rules-card li{font-size:13px}
 	.rules-objective,.rules-winning{grid-column:auto}
+	.rules-active-details{grid-template-columns:1fr}
 	.rules-examples{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 	.rules-example{padding:10px 6px}
 	.rules-example-cell{width:23px;height:23px;font-size:14px}
 	.rules-example-board{grid-template-columns:repeat(var(--example-size,3),23px);gap:2px}
 	.action-button.game-rules-button{left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));min-width:86px;min-height:38px;padding:0 10px;font-size:12px}
 	.rules-footer{padding-bottom:18px}
+}
+@media(max-width:420px){
+	.welcome-form{grid-template-columns:1fr}
+	.welcome-form h2,.welcome-player-fields,.welcome-extra-settings,.welcome-form-actions{grid-column:auto}
+	.welcome-player-fields,.welcome-extra-fields{grid-template-columns:1fr}
+	.welcome-extra-fields .welcome-field:last-child{grid-column:auto}
 }
 @media(max-height:600px) and (min-width:701px){
 	.welcome-card{padding:20px;gap:22px}

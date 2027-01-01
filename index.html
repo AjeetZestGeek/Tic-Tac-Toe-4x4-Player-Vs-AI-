@@ -5,7 +5,7 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<link rel="icon" type="image/x-icon" href="img/4_4TicTacToe.png">
-	<link rel="stylesheet" href="./css/style.css?v=5">
+	<link rel="stylesheet" href="./css/style.css?v=8">
 	<title>Tic Tac Toe</title>
 	<style type="text/css">
 		canvas {
@@ -99,6 +99,7 @@
 			font: 700 12px Arial, sans-serif;
 		}
 		.control-group select,
+		.control-group input,
 		.action-button {
 			width: 100%;
 			min-height: 38px;
@@ -109,11 +110,13 @@
 			font: 700 13px Arial, sans-serif;
 		}
 		.control-group select { padding: 0 8px; }
+		.control-group input { min-width: 0; padding: 0 9px; }
 		.action-button { padding: 0 14px; cursor: pointer; }
 		.action-button:hover,
 		.control-group select:hover { border-color: #ffea00; }
 		.action-button:focus-visible,
 		.control-group select:focus-visible,
+		.control-group input:focus-visible,
 		.nav-trigger:focus-visible { outline: 2px solid #ffea00; outline-offset: 2px; }
 		.restart-button {
 			width: auto;
@@ -123,9 +126,14 @@
 			background: #ffea00;
 			color: #111;
 		}
-		.new-game-button {
+		.restart-button.restart-pending {
+			border-color: #ffc450;
+			background: #ffc450;
+			box-shadow: 0 0 0 2px rgb(255 196 80 / 28%);
+		}
+		.exit-button {
 			width: auto;
-			min-width: 104px;
+			min-width: 92px;
 			min-height: 42px;
 			flex: 0 0 auto;
 			white-space: nowrap;
@@ -147,6 +155,32 @@
 			border-radius: 8px;
 			background: rgb(0 0 0 / 72%);
 		}
+		.winning-condition {
+			width: fit-content;
+			max-width: calc(100% - 24px);
+			margin: 7px auto 0;
+			padding: 7px 12px;
+			border: 1px solid rgb(255 220 82 / 35%);
+			border-radius: 999px;
+			background: rgb(15 19 24 / 88%);
+			color: #ffe45c;
+			font: 700 12px/1.2 Arial, sans-serif;
+			text-align: center;
+			text-shadow: 0 1px 5px #000;
+		}
+		.settings-pending {
+			width: fit-content;
+			max-width: calc(100% - 24px);
+			margin: 6px auto 0;
+			padding: 7px 12px;
+			border: 1px solid rgb(255 196 80 / 60%);
+			border-radius: 9px;
+			background: rgb(61 39 5 / 94%);
+			color: #ffe0a0;
+			font: 700 12px/1.35 Arial, sans-serif;
+			text-align: center;
+		}
+		.settings-pending[hidden] { display: none; }
 		.game-result {
 			position: fixed;
 			left: 50%;
@@ -220,20 +254,23 @@
 			.control-panel { top: 8px; width: calc(100% - 16px); }
 			.control-nav { gap: 6px; padding: 7px; }
 			.control-group select, .action-button { min-height: 36px; font-size: 12px; }
+			.control-group input { min-height: 36px; font-size: 12px; }
 			.nav-trigger, .restart-button { min-height: 38px; }
 			.restart-button { min-width: 88px; }
-			.new-game-button { min-width: 82px; min-height: 38px; }
+			.exit-button { min-width: 70px; min-height: 38px; }
 			.status-bar { font-size: 14px; }
 		}
 		@media (max-width: 560px) {
 			.control-nav { gap: 5px; padding: 6px; }
 			.nav-trigger { padding: 0 9px; font-size: 10px; letter-spacing: .04em; }
 			.restart-button { min-width: 72px; padding: 0 8px; font-size: 11px; }
-			.new-game-button { min-width: 62px; min-height: 36px; padding: 0 7px; font-size: 11px; }
+			.exit-button { min-width: 54px; min-height: 36px; padding: 0 7px; font-size: 11px; }
 			.dropdown-menu { top: calc(100% + 6px); width: min(310px, calc(100vw - 16px)); padding: 12px; gap: 10px; }
 			.nav-dropdown.theme-dropdown .dropdown-menu { left: auto; right: 0; }
 			.control-group { grid-template-columns: minmax(82px, .75fr) minmax(0, 1.25fr); gap: 7px; }
 			.status-bar { flex-direction: row; gap: 4px; font-size: 12px; }
+			.winning-condition { margin-top: 5px; padding: 6px 9px; font-size: 11px; }
+			.settings-pending { margin-top: 4px; padding: 6px 9px; font-size: 11px; }
 			.history-panel { right:8px; bottom:60px; width:calc(100% - 16px); max-height:calc(100vh - 210px); }
 			.history-list { max-height:calc(100vh - 300px); }
 			.history-toggle { right:8px; bottom:8px; }
@@ -249,9 +286,11 @@
 			.control-nav { padding: 4px; gap: 4px; }
 			.dropdown-menu { max-height: calc(100vh - 68px); gap: 7px; padding: 10px; }
 			.control-group label { font-size: 10px; }
-			.control-group select, .action-button { min-height: 28px; font-size: 11px; }
+			.control-group select, .control-group input, .action-button { min-height: 28px; font-size: 11px; }
 			.status-bar { margin-top: 4px; }
 			.status-bar p { padding: 4px 7px; }
+			.winning-condition { margin-top: 3px; padding: 4px 8px; }
+			.settings-pending { margin-top: 3px; padding: 4px 8px; }
 		}
 	</style>
 
@@ -265,15 +304,15 @@
 				<div class="dropdown-menu" id="game-settings-menu">
 					<div class="control-group">
 						<label for="game-mode">Mode</label>
-						<select id="game-mode" onchange="restartFun()">
+						<select id="game-mode">
 							<option value="player-ai">Player vs AI</option>
 							<option value="ai-player">AI vs Player</option>
 							<option value="player-player">Player vs Player</option>
 						</select>
 					</div>
-					<div class="control-group">
+					<div class="control-group" id="settings-ai-level-field">
 						<label for="TicTacToe4level">AI Level</label>
-						<select id="TicTacToe4level" onchange="restartFun()">
+						<select id="TicTacToe4level">
 							<option value="0">Level 0</option>
 							<option value="1">Level 1</option>
 							<option value="2">Level 2</option>
@@ -285,7 +324,7 @@
 					</div>
 					<div class="control-group">
 						<label for="board-size-select">Board Size</label>
-						<select id="board-size-select" onchange="restartFun()">
+						<select id="board-size-select">
 							<option value="3">3 x 3</option>
 							<option value="4">4 x 4</option>
 							<option value="5">5 x 5</option>
@@ -295,7 +334,19 @@
 					</div>
 					<div class="control-group">
 						<label for="win-length-select">Tokens to Win</label>
-						<select id="win-length-select" onchange="restartFun()"></select>
+						<select id="win-length-select"></select>
+					</div>
+					<div class="control-group settings-name-field" id="settings-player-one-field">
+						<label for="settings-player-one-name">Player 1 Name</label>
+						<input id="settings-player-one-name" type="text" maxlength="24" autocomplete="nickname">
+					</div>
+					<div class="control-group settings-name-field" id="settings-player-two-field">
+						<label for="settings-player-two-name">Player 2 Name</label>
+						<input id="settings-player-two-name" type="text" maxlength="24" autocomplete="nickname">
+					</div>
+					<div class="control-group settings-name-field" id="settings-ai-name-field">
+						<label for="settings-ai-name">AI Name</label>
+						<input id="settings-ai-name" type="text" maxlength="24" autocomplete="nickname">
 					</div>
 				</div>
 			</div>
@@ -324,7 +375,7 @@
 					</div>
 					<div class="control-group token-picker">
 						<label for="token1-select">Token 1</label>
-						<select id="token1-select" onchange="updateTokenSelections(this.id)">
+						<select id="token1-select">
 							<option value="alien">Funny alien</option>
 							<option value="robot">Little robot</option>
 							<option value="rocket">Rocket</option>
@@ -340,7 +391,7 @@
 					</div>
 					<div class="control-group token-picker">
 						<label for="token2-select">Token 2</label>
-						<select id="token2-select" onchange="updateTokenSelections(this.id)">
+						<select id="token2-select">
 							<option value="robot">Little robot</option>
 							<option value="alien">Funny alien</option>
 							<option value="rocket">Rocket</option>
@@ -382,13 +433,15 @@
 					</div>
 				</div>
 			</div>
-			<button id="new-game-button" class="action-button new-game-button" type="button">New Game</button>
+			<button id="exit-button" class="action-button exit-button" type="button">Exit</button>
 			<button id="restart-button" class="action-button restart-button" type="button" onclick="restartFun()">Restart</button>
 		</div>
 		<div class="status-bar">
 			<p class="text" role="status" aria-live="polite">Start</p>
 			<p class="turn" role="status" aria-live="polite">Loading...</p>
 		</div>
+		<p id="winning-condition" class="winning-condition">Connect 3 Tokens to Win</p>
+		<p id="settings-pending" class="settings-pending" role="status" aria-live="polite" hidden>Settings changed. Restart the game to apply your changes.</p>
 	</nav>
 	<p class="board-help">Drag to pan · Right-drag to rotate · Scroll to zoom</p>
 	<section id="welcome-screen" class="welcome-screen" aria-labelledby="welcome-title">
@@ -409,12 +462,25 @@
 			</div>
 			<form id="welcome-form" class="welcome-form">
 				<h2>Set up your game</h2>
+				<p id="welcome-error" class="welcome-error" role="alert" tabindex="-1" hidden>Please check the selected game settings and try again.</p>
 				<div class="welcome-field">
 					<label for="welcome-mode">Game mode</label>
 					<select id="welcome-mode">
 						<option value="player-ai">Player vs AI</option>
 						<option value="ai-player">AI vs Player</option>
 						<option value="player-player">Player vs Player</option>
+					</select>
+				</div>
+				<div class="welcome-field" id="welcome-level-field">
+					<label for="welcome-level">AI difficulty</label>
+					<select id="welcome-level">
+						<option value="0">Level 0</option>
+						<option value="1">Level 1</option>
+						<option value="2">Level 2</option>
+						<option value="3">Level 3</option>
+						<option value="4">Level 4</option>
+						<option value="5">Level 5</option>
+						<option value="6">Level 6</option>
 					</select>
 				</div>
 				<div class="welcome-field">
@@ -432,6 +498,54 @@
 					<select id="welcome-win-length"></select>
 				</div>
 				<div id="welcome-player-fields" class="welcome-player-fields"></div>
+				<details class="welcome-extra-settings">
+					<summary>Board, tokens &amp; graphics</summary>
+					<div class="welcome-extra-fields">
+						<div class="welcome-field">
+							<label for="welcome-board-model">Board theme</label>
+							<select id="welcome-board-model">
+								<option value="wood">Classic wood</option><option value="neon">Neon circuit</option><option value="candy">Candy tiles</option>
+								<option value="ice">Ice palace</option><option value="lava">Lava</option><option value="forest">Forest moss</option>
+								<option value="garden">Garden</option><option value="village">Village</option><option value="city">City</option>
+								<option value="flowers">Flowers</option><option value="spikes">Spikes</option><option value="galaxy">Galaxy night</option>
+								<option value="marble">Marble hall</option><option value="ocean">Ocean reef</option><option value="gold">Golden arena</option>
+							</select>
+						</div>
+						<div class="welcome-field">
+							<label for="welcome-token-one-select">Token 1</label>
+							<select id="welcome-token-one-select">
+								<option value="alien">Funny alien</option><option value="robot">Little robot</option><option value="rocket">Rocket</option>
+								<option value="ufo">UFO</option><option value="crystal">Crystal</option><option value="dinosaur">Tiny dinosaur</option>
+								<option value="donut">Happy donut</option><option value="pumpkin">Pumpkin pal</option><option value="fish">Puffy fish</option>
+								<option value="crown">Royal crown</option><option value="ghost">Friendly ghost</option>
+							</select>
+						</div>
+						<div class="welcome-field">
+							<label for="welcome-token-two-select">Token 2</label>
+							<select id="welcome-token-two-select">
+								<option value="robot">Little robot</option><option value="alien">Funny alien</option><option value="rocket">Rocket</option>
+								<option value="ufo">UFO</option><option value="crystal">Crystal</option><option value="dinosaur">Tiny dinosaur</option>
+								<option value="donut">Happy donut</option><option value="pumpkin">Pumpkin pal</option><option value="fish">Puffy fish</option>
+								<option value="crown">Royal crown</option><option value="ghost">Friendly ghost</option>
+							</select>
+						</div>
+						<div class="welcome-field">
+							<label for="welcome-animation">Token animation</label>
+							<select id="welcome-animation">
+								<option value="off">Off</option><option value="horizontal">Horizontal</option><option value="vertical">Vertical</option>
+								<option value="diagonal">Diagonal</option><option value="zoom-in">Zoom In</option><option value="zoom-out">Zoom Out</option>
+								<option value="face-up">Face Up</option><option value="face-down">Face Down</option><option value="rotate-h">Rotate H</option>
+								<option value="rotate-v">Rotate V</option><option value="rotate-d">Rotate D</option><option value="random">Random</option>
+							</select>
+						</div>
+						<div class="welcome-field">
+							<label for="welcome-quality">Graphics quality</label>
+							<select id="welcome-quality">
+								<option value="auto">Auto</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option>
+							</select>
+						</div>
+					</div>
+				</details>
 				<div class="welcome-form-actions">
 					<button id="start-game-button" class="action-button start-game-button" type="submit">Start Game</button>
 					<button id="welcome-rules-button" class="action-button rules-action-button" type="button">
@@ -457,9 +571,25 @@
 					<h2><span aria-hidden="true">🎯</span> Objective of the Game</h2>
 					<p>Place your tokens to make a continuous straight line. You win when you connect the number selected in <strong>Tokens to Win</strong> before your opponent does.</p>
 				</section>
+				<section class="rules-card rules-active-game">
+					<h2><span aria-hidden="true">🎮</span> This Match</h2>
+					<dl class="rules-active-details">
+						<div><dt>Mode</dt><dd id="rules-active-mode"></dd></div>
+						<div><dt>Board</dt><dd id="rules-active-board"></dd></div>
+						<div><dt>Winning requirement</dt><dd id="rules-active-win"></dd></div>
+						<div><dt>Players</dt><dd id="rules-active-players"></dd></div>
+						<div><dt>AI difficulty</dt><dd id="rules-active-level"></dd></div>
+						<div><dt>Tokens</dt><dd id="rules-active-tokens"></dd></div>
+						<div><dt>Board theme</dt><dd id="rules-active-theme"></dd></div>
+						<div><dt>Animation</dt><dd id="rules-active-animation"></dd></div>
+						<div><dt>Graphics quality</dt><dd id="rules-active-quality"></dd></div>
+					</dl>
+					<p id="rules-mode-instruction" class="rules-mode-instruction"></p>
+					<p id="rules-pending-notice" class="rules-pending-notice" hidden>Some settings have been changed. Restart the game to apply the updated configuration.</p>
+				</section>
 				<section class="rules-card rules-winning">
 					<h2><span aria-hidden="true">🏆</span> Winning Conditions</h2>
-					<p class="rules-dynamic-note">Connect <strong id="rules-win-count">3</strong> consecutive tokens in any of these directions:</p>
+					<p id="rules-dynamic-instruction" class="rules-dynamic-note">Connect 3 consecutive tokens horizontally, vertically, or diagonally to win:</p>
 					<div class="rules-examples">
 						<article class="rules-example">
 							<div class="rules-example-board" id="horizontal-example" aria-label="Horizontal winning example"></div>
@@ -473,8 +603,13 @@
 						</article>
 						<article class="rules-example">
 							<div class="rules-example-board" id="diagonal-example" aria-label="Diagonal winning example"></div>
-							<h3>Diagonal</h3>
-							<p id="diagonal-caption">Either diagonal direction</p>
+							<h3>Diagonal ↘</h3>
+							<p id="diagonal-caption">Down-right diagonal</p>
+						</article>
+						<article class="rules-example">
+							<div class="rules-example-board" id="anti-diagonal-example" aria-label="Opposite diagonal winning example"></div>
+							<h3>Diagonal ↙</h3>
+							<p id="anti-diagonal-caption">Down-left diagonal</p>
 						</article>
 						<article class="rules-example">
 							<div class="rules-example-board rules-draw-board" id="draw-example" aria-label="Draw example with a full board and no winning line"></div>
@@ -553,7 +688,7 @@
 		<div id="history-list" class="history-list"></div>
 	</aside>
 	<noscript><p class="text">JavaScript is required to play this game.</p></noscript>
-	<script type="module" src="./js/logic.js?v=4"></script>
+	<script type="module" src="./js/logic.js?v=7"></script>
 </body>
 
 </html>
