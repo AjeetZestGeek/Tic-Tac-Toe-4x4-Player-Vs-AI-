@@ -1,568 +1,403 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
+
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<link rel="icon" type="image/x-icon" href="img/4*4TicTacToe.png">
-		<link rel="stylesheet" href="./css/style.css">
+	<link rel="icon" type="image/x-icon" href="img/4_4TicTacToe.png">
+	<link rel="stylesheet" href="./css/style.css?v=2">
 	<title>Tic Tac Toe</title>
 	<style type="text/css">
-.levels{
-	display: flex;
-    width: 100%;
-    padding: 25px;
-    justify-content: space-around;
-    align-items: center;
-}
-.boad-size  {
-	 max-width: 200px;
-    width: 100%;
-}
-.levels-change{
-	width: 100%;
-    height: auto;
-    min-height: 35px;
-}
-@media (max-width: 767px){
-	.levels {
-	    display: block;
-	    padding: 0px;
-	    padding-top: 20px;
-	}
-	.levels-change {
-	    margin-top: 12px;
-	}
-	.image img {
-	    max-width: 8%;
-	}
-}
-
+		canvas {
+			position: fixed;
+			top: var(--board-top, 0px);
+			left: 0;
+			display: block;
+			touch-action: none;
+			z-index: 0;
+		}
+		.control-panel {
+			position: fixed;
+			top: 12px;
+			left: 50%;
+			transform: translateX(-50%);
+			width: min(1480px, calc(100% - 24px));
+			z-index: 20;
+			pointer-events: none;
+		}
+		.control-nav {
+			display: flex;
+			gap: 10px;
+			align-items: center;
+			padding: 10px;
+			border: 1px solid rgb(255 255 255 / 18%);
+			border-radius: 16px;
+			background: rgb(10 10 10 / 90%);
+			box-shadow: 0 10px 30px rgb(0 0 0 / 40%);
+			backdrop-filter: blur(10px);
+			pointer-events: auto;
+		}
+		.nav-dropdown {
+			position: relative;
+			min-width: 0;
+		}
+		.nav-dropdown:first-child,
+		.nav-dropdown:nth-child(2) { flex: 1; }
+		.nav-trigger {
+			width: 100%;
+			min-height: 42px;
+			padding: 0 16px;
+			border: 1px solid rgb(255 255 255 / 14%);
+			border-radius: 10px;
+			background: #171717;
+			color: #ffea00;
+			font: 700 13px Arial, sans-serif;
+			letter-spacing: .08em;
+			text-align: left;
+			text-transform: uppercase;
+			cursor: pointer;
+		}
+		.nav-trigger::after {
+			content: "⌄";
+			float: right;
+			font-size: 16px;
+			line-height: 1;
+			transition: transform .18s ease;
+		}
+		.nav-dropdown.open .nav-trigger::after { transform: rotate(180deg); }
+		.nav-trigger:hover,
+		.nav-dropdown.open .nav-trigger { border-color: #ffea00; }
+		.dropdown-menu {
+			position: absolute;
+			top: calc(100% + 8px);
+			left: 0;
+			display: none;
+			grid-template-columns: minmax(0, 1fr);
+			gap: 12px;
+			width: min(330px, calc(100vw - 24px));
+			max-height: calc(100vh - 96px);
+			overflow-y: auto;
+			padding: 16px;
+			border: 1px solid rgb(255 255 255 / 18%);
+			border-radius: 14px;
+			background: rgb(12 12 12 / 97%);
+			box-shadow: 0 18px 48px rgb(0 0 0 / 55%);
+			pointer-events: auto;
+			overscroll-behavior: contain;
+		}
+		.nav-dropdown.open .dropdown-menu { display: grid; }
+		.nav-dropdown.theme-dropdown .dropdown-menu { left: 0; }
+		.control-group {
+			display: grid;
+			grid-template-columns: minmax(90px, .75fr) minmax(0, 1.25fr);
+			align-items: center;
+			gap: 10px;
+		}
+		.control-group label {
+			display: block;
+			color: #ddd;
+			font: 700 12px Arial, sans-serif;
+		}
+		.control-group select,
+		.action-button {
+			width: 100%;
+			min-height: 38px;
+			border: 1px solid #4b4b4b;
+			border-radius: 8px;
+			background: #171717;
+			color: white;
+			font: 700 13px Arial, sans-serif;
+		}
+		.control-group select { padding: 0 8px; }
+		.action-button { padding: 0 14px; cursor: pointer; }
+		.action-button:hover,
+		.control-group select:hover { border-color: #ffea00; }
+		.action-button:focus-visible,
+		.control-group select:focus-visible,
+		.nav-trigger:focus-visible { outline: 2px solid #ffea00; outline-offset: 2px; }
+		.restart-button {
+			width: auto;
+			min-width: 110px;
+			min-height: 42px;
+			border-color: #ffea00;
+			background: #ffea00;
+			color: #111;
+		}
+		.status-bar {
+			display: flex;
+			justify-content: space-between;
+			gap: 12px;
+			max-width: min(680px, calc(100% - 32px));
+			margin: 8px auto 0;
+			color: white;
+			text-align: center;
+			font: 700 16px Arial, sans-serif;
+			text-shadow: 0 2px 5px #000;
+		}
+		.status-bar p {
+			flex: 1;
+			padding: 8px 12px;
+			border-radius: 8px;
+			background: rgb(0 0 0 / 72%);
+		}
+		.game-result {
+			position: fixed;
+			left: 50%;
+			top: 50%;
+			transform: translate(-50%, -50%);
+			display: none;
+			min-width: 280px;
+			padding: 24px;
+			border: 1px solid rgb(255 255 255 / 20%);
+			border-radius: 16px;
+			background: rgb(12 12 12 / 94%);
+			box-shadow: 0 20px 60px rgb(0 0 0 / 55%);
+			color: white;
+			text-align: center;
+			z-index: 30;
+		}
+		.game-result.show { display: block; }
+		.game-result h2 { margin-bottom: 18px; }
+		.game-result .action-button { max-width: 220px; background: #ffea00; color: #111; }
+		.history-toggle { position: fixed; right: 16px; bottom: 16px; z-index: 25; width: auto; }
+		.history-panel {
+			position: fixed;
+			right: 16px;
+			bottom: 68px;
+			width: min(420px, calc(100% - 32px));
+			max-height: min(520px, calc(100vh - 180px));
+			display: none;
+			overflow: hidden;
+			border: 1px solid rgb(255 255 255 / 18%);
+			border-radius: 14px;
+			background: rgb(12 12 12 / 96%);
+			box-shadow: 0 20px 60px rgb(0 0 0 / 55%);
+			color: white;
+			z-index: 28;
+		}
+		.history-panel.show { display: block; }
+		.history-header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 16px; border-bottom:1px solid #333; }
+		.history-header h2 { font:700 18px Arial,sans-serif; }
+		.history-actions { display:flex; gap:8px; }
+		.history-actions button { min-height:34px; width:auto; padding:0 10px; }
+		.history-list { max-height:390px; overflow-y:auto; padding:12px; }
+		.history-empty { margin:12px; color:#bbb; text-align:center; font:14px Arial,sans-serif; }
+		.history-card { margin-bottom:10px; padding:12px; border:1px solid #333; border-radius:10px; background:#191919; font:13px Arial,sans-serif; }
+		.history-card:last-child { margin-bottom:0; }
+		.history-meta { color:#ddd; line-height:1.7; }
+		.history-meta strong { color:#ffea00; }
+		.history-winner { color:#fff; font-weight:700; }
+		.history-moves-toggle { width:auto; min-height:34px; margin-top:10px; padding:0 10px; }
+		.history-moves { display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; }
+		.history-moves[hidden] { display:none; }
+		.move-chip { border-radius:999px; background:#303030; padding:4px 7px; }
+		.token-picker { min-width:0; }
+		.board-help {
+			position: fixed;
+			left: 50%;
+			bottom: 16px;
+			transform: translateX(-50%);
+			max-width: calc(100% - 170px);
+			margin: 0;
+			padding: 8px 12px;
+			border: 1px solid rgb(255 255 255 / 14%);
+			border-radius: 999px;
+			background: rgb(0 0 0 / 72%);
+			color: #eee;
+			font: 12px Arial, sans-serif;
+			text-align: center;
+			pointer-events: none;
+			z-index: 10;
+		}
+		@media (max-width: 900px) {
+			.control-panel { top: 8px; width: calc(100% - 16px); }
+			.control-nav { gap: 6px; padding: 7px; }
+			.control-group select, .action-button { min-height: 36px; font-size: 12px; }
+			.nav-trigger, .restart-button { min-height: 38px; }
+			.restart-button { min-width: 88px; }
+			.status-bar { font-size: 14px; }
+		}
+		@media (max-width: 560px) {
+			.control-nav { gap: 5px; padding: 6px; }
+			.nav-trigger { padding: 0 9px; font-size: 10px; letter-spacing: .04em; }
+			.restart-button { min-width: 72px; padding: 0 8px; font-size: 11px; }
+			.dropdown-menu { top: calc(100% + 6px); width: min(310px, calc(100vw - 16px)); padding: 12px; gap: 10px; }
+			.nav-dropdown.theme-dropdown .dropdown-menu { left: auto; right: 0; }
+			.control-group { grid-template-columns: minmax(82px, .75fr) minmax(0, 1.25fr); gap: 7px; }
+			.status-bar { flex-direction: row; gap: 4px; font-size: 12px; }
+			.history-panel { right:8px; bottom:60px; width:calc(100% - 16px); max-height:calc(100vh - 210px); }
+			.history-list { max-height:calc(100vh - 300px); }
+			.history-toggle { right:8px; bottom:8px; }
+			.game-result { width:calc(100% - 32px); min-width:0; }
+			.board-help { left: 8px; bottom: 12px; transform: none; max-width: calc(100% - 140px); padding: 7px 9px; font-size: 10px; }
+		}
+		@media (max-height: 700px) {
+			.control-panel { top: 4px; }
+			.control-nav { padding: 6px; gap: 6px; }
+			.control-group select, .action-button { min-height: 32px; }
+		}
+		@media (max-height: 500px) {
+			.control-nav { padding: 4px; gap: 4px; }
+			.dropdown-menu { max-height: calc(100vh - 68px); gap: 7px; padding: 10px; }
+			.control-group label { font-size: 10px; }
+			.control-group select, .action-button { min-height: 28px; font-size: 11px; }
+			.status-bar { margin-top: 4px; }
+			.status-bar p { padding: 4px 7px; }
+		}
 	</style>
 
 </head>
+
 <body>
-	<div  class="pad-20">
-	<p class="text">Loging ...</p>
-	<div class="levels">
-	<p class="turn">Loging ... </p>
-	<p class="boad-size">
-		<select id="TicTacToe4level"  class="levels-change" onchange="restartFun()">
-			<option value="0">Level 0</option>
-			<option value="1">Level 1</option>
-			<option value="2">Level 2</option>
-			<option value="3">Level 3</option>
-			<option value="4">Level 4</option>
-			<option value="5">Level 5</option>
-			<option value="6">Level 6</option>
-		</select>
-	</p>
-	<p class="text">Board Size</p>
-	<p class="boad-size">
-		<select id="boad-size"  class="board-change levels-change" onchange="restartFun()">
-			<option value="3">3 x 3</option>
-			<option value="4">4 x 4</option>
-			<option value="5">5 x 5</option>
-			<option value="6">6 x 6</option>
-			<option value="7">7 x 7</option>
-		</select>
-	</p>
-</div>
-</div>
-	<div class="image">
-	<img class="restart" onclick="restartFun()" src="./img/play.svg">
-</div>
-	<script type="text/javascript" src="js/gsap.min.js"></script>
-	<script type="module">
-		import * as THREE from './js/three.module.js';
-		import { OrbitControls } from './js/OrbitControls.js';
-
-		const renderer = new THREE.WebGLRenderer({antialias: true});
-
-		renderer.shadowMap.enabled = true;
-
-		renderer.setSize(window.innerWidth, window.innerHeight);
-
-		document.body.appendChild(renderer.domElement);
-
-		const scene = new THREE.Scene();
-
-		const camera = new THREE.PerspectiveCamera(
-			15,
-			window.innerWidth/window.innerHeight,
-			0.1,
-			1000 
-			);
-		const orbit = new OrbitControls(camera,renderer.domElement);
-
-		const ambientLight = new THREE.AmbientLight(0x555555);
-		scene.add(ambientLight);
-
-		const directionalLight = new THREE.DirectionalLight(0xFFFFFF, 0.8);
-		scene.add(directionalLight);
-		directionalLight.position.set(0,50,0);
-		directionalLight.castShadow = true;
-		directionalLight.shadow.mapSize.width = 1024;
-		directionalLight.shadow.mapSize.height = 1024;
-
-		function delay(ms){
-			return new Promise(resolve => setTimeout(resolve, ms));
-		}
-		let boardSize = isNaN(parseInt(localStorage.getItem("boardSize")))?4:parseInt(localStorage.getItem("boardSize"));
-		if(boardSize < 0){
-			boardSize*=-1;
-		}
-		var boardSizeSelect = document.querySelector("#boad-size").value = boardSize;
-		let board = [];
-		for (var i = 0; i < boardSize; i++) {
-			var demo = Array();
-			for (var j = 0; j < boardSize; j++) {
-				demo.push(null);
-			}
-			board.push(demo);
-		}
-		const p1 = 1;
-		const ai = 2;
-		const text = document.querySelector(".text");
-		const restart = document.querySelector(".restart");
-		const playerTurn = document.querySelector(".turn");
-		var level = isNaN(parseInt(localStorage.getItem("level")))?0:parseInt(localStorage.getItem("level"));
-		if(level < 0){
-			level*=-1;
-		}
-		var levelDropDown = document.querySelector("#TicTacToe4level").value = level;
-		playerTurn.innerText = 'Your Turn';
-		let turn = 1;
-		let gameStat = 'Start';
-		let checkWin = false;
-		let aino1stmove = 0;
-
-		camera.position.set(-10,30,30);
-		orbit.update();
-		const planeMesh = new THREE.Mesh(
-			new THREE.PlaneGeometry(boardSize,boardSize),
-			new THREE.MeshBasicMaterial({
-				// color: 0x00FF00DD,
-				side: THREE.DoubleSide,
-				visible: false
-			})
-		);
-		planeMesh.rotateX(-Math.PI / 2);
-		planeMesh.name = "ground";
-		scene.add(planeMesh);
-
-		const highlightMesh = new THREE.Mesh(
-			new THREE.PlaneGeometry(1,1),
-			new THREE.MeshBasicMaterial({
-				side: THREE.DoubleSide,
-				transparent: true
-			})
-		);
-		highlightMesh.rotateX(-Math.PI / 2);
-		if(boardSize%2==0){
-			highlightMesh.position.set(0.5,0,0.5);
-		}else{
-			highlightMesh.position.set(0,0,0);
-		}
-		scene.add(highlightMesh);
-
-		const grid1 = new THREE.GridHelper(boardSize,boardSize);
-		scene.add(grid1);
-
-		const mousePosition = new THREE.Vector2();
-		const raycaster = new THREE.Raycaster();
-		let intersects;
-
-		window.addEventListener('mousemove', function(e){
-			mousePosition.x = (e.clientX / window.innerWidth) * 2 - 1;
-			mousePosition.y = -(e.clientY / window.innerHeight) * 2 + 1;
-			raycaster.setFromCamera(mousePosition, camera);
-			intersects = raycaster.intersectObjects(scene.children);
-			intersects.forEach(function(intersect){
-				if(intersect.object.name=="ground"){
-					if(boardSize%2==0){
-						var highlightPos = new THREE.Vector3().copy(intersect.point).floor().addScalar(0.5);
-					}else{
-						var highlightPos = new THREE.Vector3().copy(intersect.point).addScalar(0.5).floor();
-					}
-					highlightMesh.position.set(highlightPos.x, 0, highlightPos.z);
-					const objectExit = objects.find(function(object){
-						return (object.position.x === highlightMesh.position.x)
-						&& (object.position.z === highlightMesh.position.z);
-					});
-					if(!objectExit){
-						highlightMesh.material.color.setHex(0xFFFFFF);
-					}else{
-						highlightMesh.material.color.setHex(0xFF0000);
-					}
-				}
-			});
-		});
-
-		const sphereP1 = new THREE.Mesh(
-			new THREE.SphereGeometry(0.4, 4, 50),
-			new THREE.MeshStandardMaterial({
-				// wireframe: true,
-				color: 0xFFEA00,
-				metalness: 0,
-				roughness: 0
-			})
-		);
-		const cubeai = new THREE.Mesh(
-			new THREE.BoxGeometry(0.4,0.4,0.4),
-			new THREE.MeshStandardMaterial({
-				// wireframe: true,
-				color: 0xFFAAA0,
-				metalness: 0,
-				roughness: 0
-			})
-		);
-		function isWinMain5(i,j,point){
-			if(i+4<boardSize&&board[i][j]==board[i+1][j]&&board[i][j]==board[i+2][j]&&board[i][j]==board[i+3][j]&&board[i][j]==board[i+4][j]){
-				return point;
-			}else if(j+4<boardSize&&board[i][j]==board[i][j+1]&&board[i][j]==board[i][j+2]&&board[i][j]==board[i][j+3]&&board[i][j]==board[i][j+4]){
-				return point;
-			}else if(i+4<boardSize&&j+4<boardSize&&board[i][j]==board[i+1][j+1]&&board[i][j]==board[i+2][j+2]&&board[i][j]==board[i+3][j+3]&&board[i][j]==board[i+4][j+4]){
-				return point;
-			}else if(i+4<boardSize&&j-4>=0&&board[i][j]==board[i+1][j-1]&&board[i][j]==board[i+2][j-2]&&board[i][j]==board[i+3][j-3]&&board[i][j]==board[i+4][j-4]){
-				return point;
-			}
-			return 0;
-		}
-		function isWinMain4(i,j,point){
-			if(i+3<boardSize&&board[i][j]==board[i+1][j]&&board[i][j]==board[i+2][j]&&board[i][j]==board[i+3][j]){
-				return point;
-			}else if(j+3<boardSize&&board[i][j]==board[i][j+1]&&board[i][j]==board[i][j+2]&&board[i][j]==board[i][j+3]){
-				return point;
-			}else if(i+3<boardSize&&j+3<boardSize&&board[i][j]==board[i+1][j+1]&&board[i][j]==board[i+2][j+2]&&board[i][j]==board[i+3][j+3]){
-				return point;
-			}else if(i+3<boardSize&&j-3>=0&&board[i][j]==board[i+1][j-1]&&board[i][j]==board[i+2][j-2]&&board[i][j]==board[i+3][j-3]){
-				return point;
-			}
-			return 0;
-		}
-		function isWinMain3(i,j,point){
-			if(i+2<boardSize&&board[i][j]==board[i+1][j]&&board[i][j]==board[i+2][j]){
-				return point;
-			}else if(j+2<boardSize&&board[i][j]==board[i][j+1]&&board[i][j]==board[i][j+2]){
-				return point;
-			}else if(i+2<boardSize&&j+2<boardSize&&board[i][j]==board[i+1][j+1]&&board[i][j]==board[i+2][j+2]){
-				return point;
-			}else if(i+2<boardSize&&j-2>=0&&board[i][j]==board[i+1][j-1]&&board[i][j]==board[i+2][j-2]){
-				return point;
-			}
-			return 0;
-		}
-		function isWin() {
-			var score = 0;
-			for(var a = 0; a < boardSize*boardSize; a++){
-				var i = Math.floor(a/boardSize);
-	        	var j = a%boardSize;
-				if(board[i][j]==p1){
-					if(boardSize==3){
-						score = isWinMain3(i,j,-100);
-					}else if(boardSize==4||boardSize==5){
-						score = isWinMain4(i,j,-100);
-					}else{
-						score = isWinMain5(i,j,-100);
-					}
-					if(score==-100){
-						return score;
-					}
-				}else if(board[i][j]==ai){
-					if(boardSize==3){
-						score = isWinMain3(i,j,100);
-					}else if(boardSize==4||boardSize==5){
-						score = isWinMain4(i,j,100);
-					}else{
-						score = isWinMain5(i,j,100);
-					}
-					if(score==100){
-						return score;
-					}
-				}
-			}
-			return score;
-		}
-		function isMovesLeft(){
-			for(var a = 0; a < boardSize*boardSize; a++){
-		        var i = Math.floor(a/boardSize);
-	        	var j = a%boardSize;
-	            if (board[i][j] == null){
-	                return true;
-	            }
-			}           
-		    return false;
-		}
-		const objects = [];
-		window.addEventListener("click", function(){
-			playerOrAIMoves();
-		});
-		window.addEventListener("touchstart", e => {
-			mousePosition.x = (e.changedTouches[0].clientX / window.innerWidth) * 2 - 1;
-			mousePosition.y = -(e.changedTouches[0].clientY / window.innerHeight) * 2 + 1;
-			raycaster.setFromCamera(mousePosition, camera);
-			intersects = raycaster.intersectObjects(scene.children);
-			intersects.forEach(function(intersect){
-				if(intersect.object.name=="ground"){
-					if(boardSize%2==0){
-						var highlightPos = new THREE.Vector3().copy(intersect.point).floor().addScalar(0.5);
-					}else{
-						var highlightPos = new THREE.Vector3().copy(intersect.point).addScalar(0.5).floor();
-					}
-					highlightMesh.position.set(highlightPos.x, 0, highlightPos.z);
-					const objectExit = objects.find(function(object){
-						return (object.position.x === highlightMesh.position.x)
-						&& (object.position.z === highlightMesh.position.z);
-					});
-					if(!objectExit){
-						highlightMesh.material.color.setHex(0xFFFFFF);
-					}else{
-						highlightMesh.material.color.setHex(0xFF0000);
-					}
-				}
-			});
-			playerOrAIMoves();
-		});
-		function playerOrAIMoves(){
-			playerTurn.innerText = 'AI Turn';
-			const objectExit = objects.find(function(object){
-				return (object.position.x === highlightMesh.position.x)
-				&& (object.position.z === highlightMesh.position.z);
-			});
-			if(!objectExit){
-				intersects.forEach(async function(intersect){
-					if(intersect.object.name=="ground"){
-						//	Player Turn
-						let objCopy = sphereP1.clone();
-						board[highlightMesh.position.z+((boardSize/2)-0.5)][highlightMesh.position.x+((boardSize/2)-0.5)] = p1;
-						objCopy.position.copy(highlightMesh.position);
-						scene.add(objCopy);
-						objects.push(objCopy);
-						highlightMesh.material.color.setHex(0xFF0000);
-						await delay(100);
-						var checkWin = isWin();
-						if(checkWin==-100){
-							gameStat = "You won the level "+level;
-						}else if(!isMovesLeft()){
-							gameStat = "Tie (Game Over)";
-						}else{
-							// AI Turn
-							objCopy = cubeai.clone();
-							var pos = {x:-1,z:-1};;
-							if(aino1stmove>1||(boardSize==3&&aino1stmove>0)||level==6){
-								pos = findBestMove();
-								board[pos.z][pos.x] = ai;
-								var tryWin = isWin();
-								if (tryWin!=100) {
-									board[pos.z][pos.x] = null;
-									for(var a = 0; a < boardSize*boardSize; a++)
-							        {
-							        	var i = Math.floor(a/boardSize);
-							        	var j = a%boardSize;
-							        	if(board[i][j] == null){
-							        		board[i][j] = p1;
-							        		tryWin = isWin();
-							        		if(tryWin==-100){
-							        			board[i][j] = ai;
-							        			pos.z = i;
-							        			pos.x = j;
-							        			break;
-							        		}else{
-							        			board[i][j] = null;
-							        		}
-							        	}
-							        }
-							        board[pos.z][pos.x] = ai;
-								}
-							}else{
-								aino1stmove += 1;
-								var a = Math.round((Math.random()*100))%(boardSize*boardSize);
-								var i = Math.floor(a/boardSize);
-							    var j = a%boardSize;
-							    while(board[i][j]!=null){
-							    	var a = Math.round((Math.random()*100))%(boardSize*boardSize);
-									var i = Math.floor(a/boardSize);
-								    var j = a%boardSize;
-							    }
-							    board[i][j] = ai;
-							    pos.z = i;
-			        			pos.x = j;
-							}
-							highlightMesh.position.x = parseInt(pos.x)-((boardSize/2)-0.5);
-							highlightMesh.position.z = parseInt(pos.z)-((boardSize/2)-0.5);
-
-							objCopy.position.copy(highlightMesh.position);
-							scene.add(objCopy);
-							objects.push(objCopy);
-							await delay(100);
-							checkWin = isWin();
-							if(checkWin==100){
-								gameStat = "AI Wins";
-							}else if(!isMovesLeft()){
-								gameStat = "Tie (Game Over)";
-							}
-							playerTurn.innerText = 'Your Turn';
-						}
-					}
-				});
-			}
-		}
-		function minimax(depth,alpha,beta,isMax){
-			let score = isWin();
-		    // If Maximizer has won the game
-		    // return his/her evaluated score
-		    if (score == 100 || score == -100){
-		        return score;
-		    }
-		  
-		    // If there are no more moves and
-		    // no winner then it is a tie
-		    if (isMovesLeft() == false){
-		        return 0;
-		    }
-
-		    if(depth==level){
-		    	return 0;
-		    }
-		  
-		    // If this maximizer's move
-		    if (isMax)
-		    {
-		        let best = -1000;
-		  
-		        // Traverse all cells
-		        for(var a = 0; a < boardSize*boardSize; a++)
-		        {
-		        	var i = Math.floor(a/boardSize);
-		        	var j = a%boardSize;
-		                 
-		                // Check if cell is empty
-		                if (board[i][j]==null)
-		                {
-		                    // Make the move
-		                    board[i][j] = ai;
-		  
-		                    // Call minimax recursively
-		                    // and choose the maximum value
-		                    var value = minimax(depth + 1, alpha, beta, !isMax);
-		                    best = Math.max(best, value);
-		                    alpha = Math.max(alpha,value);
-		                    if(beta<=alpha){
-		                    	board[i][j] = null;
-		                    	break;
-		                    }
-		  
-		                    // Undo the move
-		                    board[i][j] = null;
-		                }
-		            }
-		        return best;
-		    }
-		  
-		    // If this minimizer's move
-		    else
-		    {
-		        let best = 1000;
-		  
-		        // Traverse all cells
-		        for(var a = 0; a < boardSize*boardSize; a++)
-		        {
-		        	var i = Math.floor(a/boardSize);
-		        	var j = a%boardSize;
-		                // Check if cell is empty
-		                if (board[i][j] == null)
-		                {
-		                    // Make the move
-		                    board[i][j] = p1;
-		  
-		                    // Call minimax recursively and
-		                    // choose the minimum value
-		                    var value = minimax(depth + 1, alpha, beta, !isMax);
-		                    best = Math.min(best, value);
-		                    beta = Math.min(beta,value);
-		                    if(beta<=alpha){
-		                    	board[i][j] = null;
-		                    	break;
-		                    }
-		  
-		                    // Undo the move
-		                    board[i][j] = null;
-		                }
-		        }
-		        return best;
-		    }
-		}
-		function findBestMove()
-		{
-		    let bestVal = -1000;
-		    let bestMove = {x:-1,z:-1};
-		  
-		    // Traverse all cells, evaluate
-		    // minimax function for all empty
-		    // cells. And return the cell
-		    // with optimal value.
-		    for(var a = 0; a < boardSize*boardSize; a++)
-		    {
-		        var i = Math.floor(a/boardSize);
-		        var j = a%boardSize;
-		             
-		            // Check if cell is empty
-		            if (board[i][j] == null)
-		            {
-		                 
-		                // Make the move
-		                board[i][j] = ai;
-		  
-		                // compute evaluation function
-		                // for this move.
-		                let moveVal = minimax(0, -1000, 1000, false);
-		                // Undo the move
-		                board[i][j] = null;
-		  
-		                // If the value of the current move
-		                // is more than the best value, then
-		                // update best
-		                if (moveVal > bestVal)
-		                {
-		                    bestMove.x = j;
-		                    bestMove.z = i;
-		                    bestVal = moveVal;
-		                }
-		            }
-	
-		    }
-		    return bestMove;
-		}
-		function animateFrame(time){
-			text.innerText = gameStat;
-			if(gameStat!='Start'){
-				restart.style.display = 'block';
-				return;
-			}
-			highlightMesh.material.opacity = 1 + Math.sin(time / 120);
-			objects.forEach(function(object){
-				object.rotation.y = time /  1000;
-				object.rotation.z = time /  1000;
-				object.position.y = 0.1 + 0.1 * Math.abs(Math.sin(time / 1000));
-			});
-
-			renderer.render(scene, camera);
-		}
-		renderer.setAnimationLoop(animateFrame);
-
-		window.addEventListener('resize', function() {
-			camera.aspect = window.innerWidth / window.innerHeight;
-			camera.updateProjectionMatrix();
-			renderer.setSize(window.innerWidth, window.innerHeight);
-		});
-		function restartFun(){
-			var level = document.querySelector("#TicTacToe4level");
-			localStorage.setItem("level", level.value);
-			var boardSizeSelect = document.querySelector("#boad-size");
-			localStorage.setItem("boardSize", boardSizeSelect.value);
-			location.reload();
-		}
-		window.restartFun=restartFun;
-	</script>
+	<nav class="control-panel" aria-label="Game controls">
+		<div class="control-nav">
+			<div class="nav-dropdown">
+				<button class="nav-trigger" type="button" aria-expanded="false" aria-controls="game-settings-menu">Game Settings</button>
+				<div class="dropdown-menu" id="game-settings-menu">
+					<div class="control-group">
+						<label for="game-mode">Mode</label>
+						<select id="game-mode" onchange="restartFun()">
+							<option value="player-ai">Player vs AI</option>
+							<option value="ai-player">AI vs Player</option>
+							<option value="player-player">Player vs Player</option>
+						</select>
+					</div>
+					<div class="control-group">
+						<label for="TicTacToe4level">AI Level</label>
+						<select id="TicTacToe4level" onchange="restartFun()">
+							<option value="0">Level 0</option>
+							<option value="1">Level 1</option>
+							<option value="2">Level 2</option>
+							<option value="3">Level 3</option>
+							<option value="4">Level 4</option>
+							<option value="5">Level 5</option>
+							<option value="6">Level 6</option>
+						</select>
+					</div>
+					<div class="control-group">
+						<label for="board-size-select">Board Size</label>
+						<select id="board-size-select" onchange="restartFun()">
+							<option value="3">3 x 3</option>
+							<option value="4">4 x 4</option>
+							<option value="5">5 x 5</option>
+							<option value="6">6 x 6</option>
+							<option value="7">7 x 7</option>
+						</select>
+					</div>
+					<div class="control-group">
+						<label for="win-length-select">Tokens to Win</label>
+						<select id="win-length-select" onchange="restartFun()"></select>
+					</div>
+				</div>
+			</div>
+			<div class="nav-dropdown theme-dropdown">
+				<button class="nav-trigger" type="button" aria-expanded="false" aria-controls="theme-menu">THEME</button>
+				<div class="dropdown-menu" id="theme-menu">
+					<div class="control-group token-picker">
+						<label for="board-model-select">Board</label>
+						<select id="board-model-select">
+							<option value="wood">Classic wood</option>
+							<option value="neon">Neon circuit</option>
+							<option value="candy">Candy tiles</option>
+							<option value="ice">Ice palace</option>
+							<option value="lava">Lava</option>
+							<option value="forest">Forest moss</option>
+							<option value="garden">Garden</option>
+							<option value="village">Village</option>
+							<option value="city">City</option>
+							<option value="flowers">Flowers</option>
+							<option value="spikes">Spikes</option>
+							<option value="galaxy">Galaxy night</option>
+							<option value="marble">Marble hall</option>
+							<option value="ocean">Ocean reef</option>
+							<option value="gold">Golden arena</option>
+						</select>
+					</div>
+					<div class="control-group token-picker">
+						<label for="token1-select">Token 1</label>
+						<select id="token1-select" onchange="updateTokenSelections(this.id)">
+							<option value="alien">Funny alien</option>
+							<option value="robot">Little robot</option>
+							<option value="rocket">Rocket</option>
+							<option value="ufo">UFO</option>
+							<option value="crystal">Crystal</option>
+							<option value="dinosaur">Tiny dinosaur</option>
+							<option value="donut">Happy donut</option>
+							<option value="pumpkin">Pumpkin pal</option>
+							<option value="fish">Puffy fish</option>
+							<option value="crown">Royal crown</option>
+							<option value="ghost">Friendly ghost</option>
+						</select>
+					</div>
+					<div class="control-group token-picker">
+						<label for="token2-select">Token 2</label>
+						<select id="token2-select" onchange="updateTokenSelections(this.id)">
+							<option value="robot">Little robot</option>
+							<option value="alien">Funny alien</option>
+							<option value="rocket">Rocket</option>
+							<option value="ufo">UFO</option>
+							<option value="crystal">Crystal</option>
+							<option value="dinosaur">Tiny dinosaur</option>
+							<option value="donut">Happy donut</option>
+							<option value="pumpkin">Pumpkin pal</option>
+							<option value="fish">Puffy fish</option>
+							<option value="crown">Royal crown</option>
+							<option value="ghost">Friendly ghost</option>
+						</select>
+					</div>
+					<div class="control-group">
+						<label for="motion-toggle">Animation</label>
+						<select id="motion-toggle">
+							<option value="off">Off</option>
+							<option value="horizontal">Horizontal</option>
+							<option value="vertical">Vertical</option>
+							<option value="diagonal">Diagonal</option>
+							<option value="zoom-in">Zoom In</option>
+							<option value="zoom-out">Zoom Out</option>
+							<option value="face-up">Face Up</option>
+							<option value="face-down">Face Down</option>
+							<option value="rotate-h">Rotate H</option>
+							<option value="rotate-v">Rotate V</option>
+							<option value="rotate-d">Rotate D</option>
+							<option value="random">Random</option>
+						</select>
+					</div>
+					<div class="control-group">
+						<label for="quality-select">Rendering quality</label>
+						<select id="quality-select">
+							<option value="auto">Auto</option>
+							<option value="low">Low</option>
+							<option value="medium">Medium</option>
+							<option value="high">High</option>
+						</select>
+					</div>
+				</div>
+			</div>
+			<button id="restart-button" class="action-button restart-button" type="button" onclick="restartFun()">Restart</button>
+		</div>
+		<div class="status-bar">
+			<p class="text" role="status" aria-live="polite">Start</p>
+			<p class="turn" role="status" aria-live="polite">Loading...</p>
+		</div>
+	</nav>
+	<p class="board-help">Drag to pan · Right-drag to rotate · Scroll to zoom</p>
+	<div id="game-result" class="game-result" role="dialog" aria-modal="true" aria-labelledby="result-title">
+		<h2 id="result-title">Game finished</h2>
+		<button id="play-again-button" class="action-button" type="button" onclick="restartFun()">Play Again</button>
+	</div>
+	<button id="history-toggle" class="action-button history-toggle" type="button" aria-controls="history-panel" aria-expanded="false">Game History</button>
+	<aside id="history-panel" class="history-panel" aria-label="Game history">
+		<div class="history-header">
+			<h2>Game History</h2>
+			<div class="history-actions">
+				<button id="clear-history" class="action-button" type="button">Clear</button>
+				<button id="close-history" class="action-button" type="button" aria-label="Close history">×</button>
+			</div>
+		</div>
+		<div id="history-list" class="history-list"></div>
+	</aside>
+	<noscript><p class="text">JavaScript is required to play this game.</p></noscript>
+	<script type="module" src="./js/logic.js"></script>
 </body>
+
 </html>

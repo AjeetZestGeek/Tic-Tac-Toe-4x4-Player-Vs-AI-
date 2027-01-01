@@ -1,10 +1,31 @@
 *{
 	margin: 0;
 	padding: 0;
+	box-sizing: border-box;
 }
 body{
-	    background: #000;
-	    position: relative;
+	background: #000;
+	position: relative;
+	overflow: hidden;
+}
+canvas{
+	position: fixed;
+	top: var(--board-top, 0px);
+	left: 0;
+	display: block;
+	touch-action: none;
+	z-index: 0;
+}
+.sr-only{
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
 }
 .text{
 	color: white;
@@ -24,6 +45,9 @@ body{
 	border: none;
 	padding: 0;
 	margin: 0;
+	background: transparent;
+	cursor: pointer;
+	z-index: 20;
 }
 .pad-20{
 	overflow: hidden;
@@ -33,20 +57,26 @@ body{
    left: 0;
    right: 0;
    padding: 20px;
-    box-sizing: border-box;
+  z-index: 10;
+  pointer-events: none;
+}
+.pad-20 select,
+.pad-20 .levels-change{
+	pointer-events: auto;
 }
 .turn{
     color: white;
     background: #000;
 }
 .image img{
-   position: absolute;
-   top: 50%;
-   left: 50%;
-   right: 50%;
-   transform: translate(-50%, -50%);
-   width: 100%;
-   max-width: 4%;
+  display: block;
+  width: clamp(48px, 5vw, 72px);
+  height: auto;
+}
+.image .restart{
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
 }
 .levels{
 	display: flex;
